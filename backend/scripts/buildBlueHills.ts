@@ -19,6 +19,7 @@ import { writeFileSync } from 'fs';
 import { join } from 'path';
 import { isSafeText, LandmarkPhoto, LatLng, Season, seasonOf, Trail, TrailBranch, Waypoint, WaypointKind } from '@offgrid/shared';
 import { stitchWays } from '../src/services/osmImportService';
+import { FREE_LICENSE, NOT_A_LANDSCAPE, stripHtml, thumbnailFor } from '../src/services/trailPhotoService';
 import { haversineDistanceMeters } from '../src/geo';
 
 const TRAIL_ID = 'blue-hills-great-blue-hill';
@@ -54,18 +55,7 @@ async function getJson(url: string, init?: RequestInit): Promise<any> {
   }
 }
 
-/**
- * A ~500px version of a Wikimedia image for lists and offline storage.
- * Wikimedia picks the size it actually returns (1280px was seen, or the
- * original file when it's small), so don't assume a size: assuming "1024px"
- * left full-size images as "thumbnails" (BUG-021).
- */
-export function thumbnailFor(url: string, originalWidth: number): string {
-  if (/\/\d+px-/.test(url)) return url.replace(/\/\d+px-/, '/500px-');
-  if (!originalWidth || originalWidth <= 500) return url; // already small
-  const m = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f]\/[0-9a-f]{2})\/([^?/]+)/.exec(url);
-  return m ? `${m[1]}/thumb/${m[2]}/${m[3]}/500px-${m[3]}` : url;
-}
+export { thumbnailFor }; // shared with live trail photos (trailPhotoService)
 
 const pathLength = (pts: LatLng[]) => pts.slice(1).reduce((d, p, i) => d + haversineDistanceMeters(pts[i], p), 0);
 function simplify(points: LatLng[], max: number): LatLng[] {
@@ -75,9 +65,6 @@ function simplify(points: LatLng[], max: number): LatLng[] {
 }
 const round = (p: LatLng): LatLng => ({ lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 });
 
-const stripHtml = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
-const FREE_LICENSE = /^(CC0|CC BY(-SA)? [\d.]+|CC BY(-SA)?|Public domain|PD.*)$/i;
-const NOT_A_LANDSCAPE = /iNaturalist|\.(svg|tiff?|pdf|gif)$|map|logo|diagram|chart|plan of/i;
 
 async function buildTrail(): Promise<Trail> {
   const { west, south, east, north } = BBOX;

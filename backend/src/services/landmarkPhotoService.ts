@@ -47,6 +47,18 @@ export function addPromotedPhoto(photo: LandmarkPhoto, jpeg?: Buffer): void {
   photosByTrailId.set(photo.trailId, [...existing, photo]);
 }
 
+/**
+ * Adds official photos found for an imported trail (Wikimedia Commons, see
+ * trailPhotoService). Skips ids already stored, so a re-import never duplicates.
+ */
+export function addOfficialPhotos(trailId: string, photos: LandmarkPhoto[]): number {
+  const existing = photosByTrailId.get(trailId) ?? [];
+  const known = new Set(existing.map((p) => p.id));
+  const fresh = photos.filter((p) => p.trailId === trailId && p.status === 'official' && !known.has(p.id));
+  photosByTrailId.set(trailId, [...existing, ...fresh]);
+  return fresh.length;
+}
+
 /** Test-only helper to reset in-memory state between test cases. */
 export function _resetForTests(): void {
   photosByTrailId = seedPhotos();

@@ -4,6 +4,8 @@ import { addImportedTrail, getTrailById, getTrailVersion, searchTrails } from '.
 import { importTrailByName } from '../services/osmImportService';
 import { findNearbyTrails } from '../services/osmNearbyService';
 import { buildTripPackage } from '../services/packageService';
+import { addOfficialPhotos, getAllPhotosForTrail } from '../services/landmarkPhotoService';
+import { findTrailPhotos } from '../services/trailPhotoService';
 
 export const trailsRouter = Router();
 
@@ -85,7 +87,11 @@ trailsRouter.post('/import', async (req, res, next) => {
       return;
     }
     const { id, name, region, distanceMeters, elevationGainMeters, dataSource } = added.trail;
-    res.status(added.existed ? 200 : 201).json({ id, name, region, distanceMeters, elevationGainMeters, dataSource });
+    // Photos taken near the trail (Wikimedia Commons): a preview while planning
+    // and reference photos for "Where am I?". Never blocks the import.
+    if (getAllPhotosForTrail(id).length === 0) addOfficialPhotos(id, await findTrailPhotos(added.trail));
+    const photos = getAllPhotosForTrail(id).length;
+    res.status(added.existed ? 200 : 201).json({ id, name, region, distanceMeters, elevationGainMeters, dataSource, photos });
   } catch (err) {
     next(err);
   }

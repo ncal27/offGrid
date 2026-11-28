@@ -1011,9 +1011,10 @@ export default function App() {
 
   const importTrail = () =>
     run(async () => {
-      const t = await api<TrailSummary>(offline, 'POST', '/trails/import', { query });
+      const t = await api<TrailSummary & { photos?: number }>(offline, 'POST', '/trails/import', { query });
       setQuery('');
-      setStatus(`Added "${t.name}" from OpenStreetMap (${(t.distanceMeters / 1609).toFixed(1)} mi).`);
+      const pics = t.photos ? `, ${t.photos} photo${t.photos === 1 ? '' : 's'}` : ', no photos found nearby';
+      setStatus(`Added "${t.name}" from OpenStreetMap (${(t.distanceMeters / 1609).toFixed(1)} mi${pics}).`);
       await loadTrails();
     });
 
@@ -1350,6 +1351,26 @@ export default function App() {
                 {r.ready ? '✅ ' : '⚠️ '}
                 {r.headline}
               </Text>
+              {(() => {
+                // A preview of the trail: up to 4 photos, different places first,
+                // this trip's season first. Tap one for full size and credit.
+                const seen = new Set<string>();
+                const ordered = [...pkg.landmarkPhotos]
+                  .filter((p) => photoSrc(p))
+                  .sort((a, b) => Number(b.season === season) - Number(a.season === season));
+                const firstPerPlace = ordered.filter((p) => !seen.has(p.waypointId) && seen.add(p.waypointId));
+                const preview = [...firstPerPlace, ...ordered.filter((p) => !firstPerPlace.includes(p))].slice(0, 4);
+                if (preview.length === 0) return null;
+                return (
+                  <View style={styles.previewRow} accessibilityLabel="Trail photo preview">
+                    {preview.map((p) => (
+                      <Pressable key={p.id} onPress={() => setViewerPhoto(p)} style={styles.previewCell} accessibilityLabel={p.title ?? 'Trail photo'}>
+                        <Image source={{ uri: photoSrc(p)! }} style={styles.previewImg} />
+                      </Pressable>
+                    ))}
+                  </View>
+                );
+              })()}
               {r.items.map((item, i) => (
                 <Text key={i} style={styles.readyItem}>
                   {item.ok ? '✓' : '✗'} {item.text}
@@ -1567,6 +1588,9 @@ const styles = StyleSheet.create({
   zoomText: { fontSize: 20, fontWeight: '700', color: '#1b3a2a' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   thumbWrap: { width: '31%', gap: 2 },
+  previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
+  previewCell: { flex: 1, maxWidth: '25%' },
+  previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },
   thumbCaption: { fontSize: 11, color: '#5d6f64' },
   viewer: { flex: 1, backgroundColor: 'rgba(10,20,14,0.94)', justifyContent: 'center', padding: 16, gap: 12 },

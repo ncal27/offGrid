@@ -48,9 +48,11 @@ see `AGENTS.md`.
    season's photos, and replies in text that it's ready to use offline. Speaking
    twice adds to the sentence. (Or just open
    **Blue Hills**: it downloads the trail and saves its photos either way.)
-   A green **"You're ready to hike"** checklist appears (map, photos saved,
-   places "Where am I?" can match, hazards checked) with the reminder to keep
-   the app open in the background if signal drops. Point out the red **Keep
+   A green **"You're ready to hike"** checklist appears: up to 4 photos of
+   the trail (any trail; photos come from Wikimedia Commons when a trail is
+   added; tap one for full size and credit), then the map, photos saved,
+   places "Where am I?" can match and hazards checked, with the reminder to
+   keep the app open in the background if signal drops. Point out the red **Keep
    OffGrid open** banner.
    To show the follow-up questions, say something vague ("plan something
    nice for Sunday"): OffGrid asks which trail, and if it can't find it near
@@ -171,7 +173,7 @@ default. For any other address, set `OFFGRID_CORS_ORIGINS` on the backend.
 
 Pick one, put your name on it in the team chat, branch, and open a PR.
 
-1. **Try the live OpenStreetMap import against the real thing** on a laptop
+1. **Try the live OpenStreetMap import (and its trail photos) against the real thing** on a laptop
    (the Claude session can't reach it). Type the candidate Wellesley trails
    (Brook Path, Centennial Reservation, Rocky Ledges, Elm Bank, Sudbury
    Aqueduct), check the routes against the town's trail maps, and note which
@@ -256,5 +258,11 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
 - `npm audit` in `app/` shows 3 moderate advisories in Expo's build tooling
   (a `minimatch` denial-of-service issue), not in code shipped to phones.
   The fix needs a breaking Expo upgrade; revisit at the next Expo SDK.
-- The Claude cloud session can't reach OpenStreetMap or Expo's servers yet,
-  which is why task 1 is listed for a laptop.
+- The Claude cloud session can reach OpenStreetMap's town lookup (Nominatim)
+  but not its trail search servers (Overpass), and Wikimedia rate-limits it,
+  which is why task 1 is listed for a laptop. A normal laptop connection has
+  none of these limits.
+- Trail photos come from Wikimedia Commons: only photos people uploaded with
+  a location near the trail. Popular spots get several; quiet town paths may
+  get none ("no photos found nearby"). Photos are matched by location only,
+  so occasionally one shows something near the trail rather than on it.
