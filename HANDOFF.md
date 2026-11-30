@@ -37,7 +37,12 @@ see `AGENTS.md`.
 ## Class demo run-sheet (Dec 9)
 
 1. Start everything (`npm run preview`, or Expo Go on phones) **with internet**.
-2. Ask the class for trails they like around Wellesley. Type each into
+2. Show the **Well-known Massachusetts hikes** at the top of the list: Walden
+   Pond (easy), Noanet Peak (easy), Blue Hills (moderate), Wachusett (hard),
+   Middlesex Fells (hard). Ask "hiking places near Wellesley within 40 miles"
+   and tap **Hardest** / **Easiest** to show the ranking. These are built in,
+   so they work even if OpenStreetMap is busy.
+   Then ask the class for trails they like around Wellesley. Type each into
    **Add a trail**. Each appears in the list with its distance.
 3. Open one: it downloads and draws the route.
 4. Tap the trail to report a hazard, then press **Demo: simulate another
@@ -182,7 +187,11 @@ default. For any other address, set `OFFGRID_CORS_ORIGINS` on the backend.
 
 Pick one, put your name on it in the team chat, branch, and open a PR.
 
-1. **Try the live OpenStreetMap import (and its trail photos) against the real thing** on a laptop
+1. **Field-test the featured trails** (Walden, Noanet, Blue Hills, Fells,
+   Wachusett): walk at least one, compare the route and places with the park
+   map, and check the difficulty feels right. Fix data in
+   `backend/scripts/buildFeaturedTrails.ts` and rebuild with `npm run data:featured`.
+1b. **Try the live OpenStreetMap import (and its trail photos) against the real thing** on a laptop
    (the Claude session can't reach it). Type the candidate Wellesley trails
    (Brook Path, Centennial Reservation, Rocky Ledges, Elm Bank, Sudbury
    Aqueduct), check the routes against the town's trail maps, and note which
@@ -247,6 +256,14 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
   record the match confidence with the photo.
 - Downloads, saved photos and the offline queue live in memory: closing the
   app loses them (real on-device storage is still a next task).
+
+- Featured trail routes are generated: a loop through the listed places along
+  mapped paths. They match the well-known loops closely but not exactly (the
+  Fells loop comes out 8.0 mi vs the official ~6.8 mi). Wachusett's Pine Hill
+  is shown but not on the loop (its paths aren't connected in OpenStreetMap).
+  Photo counts vary (Wachusett has few geotagged free photos).
+- Noanet rates **easy** on the formula (3.3 mi, +285 ft), though some hiking
+  sites call it moderate; Blue Hills is the moderate example.
 
 - Blue Hills photos: Wikimedia Commons only had dated **summer and fall**
   photos for these places, so spring and winter show "no photos yet". Add

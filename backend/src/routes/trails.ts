@@ -57,7 +57,7 @@ trailsRouter.post('/nearby', async (req, res, next) => {
       res.status(status).json({ error, ...('detail' in result && result.detail ? { detail: result.detail } : {}) });
       return;
     }
-    res.json({ near: result.near, radiusMiles: result.radiusMiles, results: result.results });
+    res.json({ near: result.near, radiusMiles: result.radiusMiles, results: result.results, ...(result.notice ? { notice: result.notice } : {}) });
   } catch (err) {
     next(err);
   }

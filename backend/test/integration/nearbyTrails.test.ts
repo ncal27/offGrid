@@ -32,7 +32,13 @@ describe('Use case: hiking places near a town, with distance, time and difficult
 
   beforeEach(() => {
     overpassQueries = [];
-    _setGeocoderForTests(async (place) => (/needham/i.test(place) ? [{ lat: String(NEEDHAM.lat), lon: String(NEEDHAM.lng) }] : []));
+    _setGeocoderForTests(async (place) =>
+      /needham/i.test(place)
+        ? [{ lat: String(NEEDHAM.lat), lon: String(NEEDHAM.lng) }]
+        : /pittsfield/i.test(place) // far from every featured trail
+          ? [{ lat: '42.4501', lon: '-73.2454' }]
+          : [],
+    );
     _setOverpassFetcherForTests(async (q) => {
       overpassQueries.push(q);
       return { elements: ELEMENTS };
@@ -93,11 +99,11 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     expect(overpassQueries).toHaveLength(0);
   });
 
-  it('reports OpenStreetMap being unavailable clearly', async () => {
+  it('reports OpenStreetMap being unavailable clearly (where OffGrid has no featured trail to fall back on)', async () => {
     _setOverpassFetcherForTests(async () => {
       throw new Error('timeout');
     });
-    const res = await nearby({ near: 'Needham, MA' });
+    const res = await nearby({ near: 'Pittsfield, MA' });
     expect(res.status).toBe(502);
     expect(res.body.error).toBe('openstreetmap_unavailable');
   });
@@ -140,9 +146,14 @@ describe('Use case: hiking places near a town, with distance, time and difficult
       _setOverpassFetcherForTests(async () => {
         throw new UpstreamError('overpass-api.de: HTTP 429 (busy)');
       });
-      const res = await nearby({ near: 'Needham, MA' });
+      const res = await nearby({ near: 'Pittsfield, MA' }); // no featured trail nearby to fall back on
       expect(res.status).toBe(502);
       expect(res.body).toEqual({ error: 'openstreetmap_unavailable', detail: 'overpass-api.de: HTTP 429 (busy)' });
+      // Near featured trails, the featured ones still answer, and the notice says why the list is short.
+      const near = await nearby({ near: 'Needham, MA' });
+      expect(near.status).toBe(200);
+      expect(near.body.notice).toContain('overpass-api.de: HTTP 429 (busy)');
+      expect(near.body.results.every((t: { trailId?: string }) => t.trailId)).toBe(true);
       const imp = await request(app).post('/trails/import').send({ query: 'Rocky Ledges' });
       expect(imp.body.detail).toBe('overpass-api.de: HTTP 429 (busy)');
     });

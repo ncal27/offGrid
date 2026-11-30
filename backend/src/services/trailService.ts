@@ -20,14 +20,26 @@ export function searchTrails(query?: string, region?: string): TrailSummary[] {
   return [...trailsById.values()]
     .filter((t) => !query || t.name.toLowerCase().includes(query.toLowerCase()))
     .filter((t) => !region || t.region === region)
-    .map(({ id, name, region: r, distanceMeters, elevationGainMeters, dataSource }) => ({
-      id,
-      name,
-      region: r,
-      distanceMeters,
-      elevationGainMeters,
-      dataSource,
-    }));
+    .map(toSummary);
+}
+
+/** The list-view fields of a trail (no route geometry). Featured trails carry their rating. */
+export function toSummary(t: Trail): TrailSummary {
+  const { id, name, region, distanceMeters, elevationGainMeters, dataSource, featured, town, difficulty, difficultyScore, estimatedMinutes, blurb } = t;
+  return {
+    id,
+    name,
+    region,
+    distanceMeters,
+    elevationGainMeters,
+    dataSource,
+    ...(featured ? { featured, town, difficulty, difficultyScore, estimatedMinutes, blurb } : {}),
+  };
+}
+
+/** OffGrid's built-in, well-known trails. */
+export function featuredTrails(): Trail[] {
+  return [...trailsById.values()].filter((t) => t.featured);
 }
 
 export function getTrailById(id: string): Trail | null {

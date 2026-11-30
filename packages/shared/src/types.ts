@@ -90,6 +90,16 @@ export interface TrailSummary {
   distanceMeters: number;
   elevationGainMeters: number;
   dataSource: TrailDataSource;
+  /** Built-in, well-known trail (prepared data: real route, places, photos, elevation). */
+  featured?: boolean;
+  /** Where it is, for lists ("Concord, MA"). */
+  town?: string;
+  /** Rated from distance + real elevation gain when known (see difficulty.ts). */
+  difficulty?: TrailDifficulty;
+  difficultyScore?: number;
+  estimatedMinutes?: number;
+  /** One line about the hike, for lists. */
+  blurb?: string;
 }
 
 export interface Trail extends TrailSummary {
@@ -330,4 +340,8 @@ export interface NearbyTrail {
   /** Estimated hiking time in minutes (~2 mph, slower for harder trails). */
   estimatedMinutes: number;
   center: LatLng;
+  /** Set for OffGrid's built-in featured trails: already available, open it directly (no import). */
+  trailId?: string;
+  /** True when difficulty comes from real elevation data, not the length-based estimate. */
+  elevationRated?: boolean;
 }

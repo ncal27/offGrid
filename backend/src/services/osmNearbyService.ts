@@ -1,6 +1,7 @@
 import { isSafeText, isValidLatLng, LatLng, NearbyTrail, TrailDifficulty } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
+import { featuredTrails } from './trailService';
 
 /**
  * "Hiking places near <town>": named trails within a radius, with length,
@@ -13,7 +14,10 @@ import { runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } fr
  */
 
 export const DEFAULT_RADIUS_MILES = 5;
-export const MAX_RADIUS_MILES = 15;
+/** Featured trails are found up to this far ("near Wellesley within 40 miles" reaches Wachusett)… */
+export const MAX_RADIUS_MILES = 50;
+/** …but the live OpenStreetMap search is capped here, to keep it light on their servers. */
+export const MAX_LIVE_RADIUS_MILES = 15;
 const METERS_PER_MILE = 1609.344;
 const MIN_TRAIL_METERS = 400; // ignore short connectors
 const MAX_RESULTS = 25;
@@ -93,8 +97,43 @@ export function trailsFromOverpass(response: { elements?: unknown }, centre: Lat
   return results.sort((a, b) => b.lengthMeters - a.lengthMeters).slice(0, MAX_RESULTS);
 }
 
+/**
+ * OffGrid's featured trails within the radius, rated from real elevation.
+ * Their 0–200 rating is divided by 50 so it sorts on the same scale as the
+ * length-based estimate (below 1 easy, below 2 moderate, 2+ hard on both).
+ */
+export function featuredNearby(centre: LatLng, radiusMeters: number): NearbyTrail[] {
+  const out: NearbyTrail[] = [];
+  for (const t of featuredTrails()) {
+    const away = Math.min(...t.routeLine.map((p) => haversineDistanceMeters(centre, p)));
+    if (away > radiusMeters || !t.difficulty) continue;
+    out.push({
+      name: t.name,
+      lengthMeters: t.distanceMeters,
+      distanceFromCenterMeters: Math.round(away),
+      difficulty: t.difficulty,
+      difficultyScore: Math.round(Math.min(3, (t.difficultyScore ?? 0) / 50) * 100) / 100,
+      estimatedMinutes: t.estimatedMinutes ?? estimateMinutes(t.distanceMeters, 1),
+      center: t.routeLine[0],
+      trailId: t.id,
+      elevationRated: true,
+    });
+  }
+  return out;
+}
+
+/** Drops live results that are pieces of a featured trail (e.g. "Skyline Trail" segments in the Fells). */
+function withoutDuplicates(live: NearbyTrail[], featured: NearbyTrail[]): NearbyTrail[] {
+  return live.filter(
+    (l) =>
+      !featured.some(
+        (f) => f.name.toLowerCase().includes(l.name.toLowerCase()) && haversineDistanceMeters(l.center, f.center) < 8000,
+      ),
+  );
+}
+
 export type NearbyResult =
-  | { ok: true; near: string; radiusMiles: number; results: NearbyTrail[] }
+  | { ok: true; near: string; radiusMiles: number; results: NearbyTrail[]; notice?: string }
   | { ok: false; reason: 'invalid_near' | 'invalid_radius' | 'place_not_found' | 'upstream_error'; detail?: string };
 
 export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Promise<NearbyResult> {
@@ -110,14 +149,27 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
   }
   if (!centre) return { ok: false, reason: 'place_not_found' };
   const radiusMeters = Math.round(radiusMiles * METERS_PER_MILE);
+  const liveRadius = Math.round(Math.min(radiusMiles, MAX_LIVE_RADIUS_MILES) * METERS_PER_MILE);
+  const featured = featuredNearby(centre, radiusMeters);
   const query =
     `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["name"]` +
-    `(around:${radiusMeters},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;
+    `(around:${liveRadius},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;
   let response: { elements?: unknown };
   try {
     response = await runOverpass(query);
   } catch (e) {
+    // OpenStreetMap busy: OffGrid's own featured trails still answer.
+    if (featured.length) {
+      return { ok: true, near, radiusMiles, results: featured, notice: `OpenStreetMap didn't answer (${upstreamDetail(e)}), so these are OffGrid's featured trails only.` };
+    }
     return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
   }
-  return { ok: true, near, radiusMiles, results: trailsFromOverpass(response ?? {}, centre, radiusMeters) };
+  const live = withoutDuplicates(trailsFromOverpass(response ?? {}, centre, liveRadius), featured);
+  return {
+    ok: true,
+    near,
+    radiusMiles,
+    results: [...featured, ...live],
+    ...(radiusMiles > MAX_LIVE_RADIUS_MILES ? { notice: `Featured trails up to ${radiusMiles} miles; other OpenStreetMap trails up to ${MAX_LIVE_RADIUS_MILES} miles.` } : {}),
+  };
 }

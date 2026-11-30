@@ -902,6 +902,8 @@ export default function App() {
   /** A trail chosen from "hiking places near …": import it near that town, then plan it. */
   const planNearby = async (trail: NearbyTrail, near: string, when: WhenInfo) => {
     setChat((c) => [...c.slice(-5), { who: 'offgrid', text: `Planning ${trail.name}…` }]);
+    // Featured trails are already on the server: no OpenStreetMap lookup needed.
+    if (trail.trailId) return finishPlan(trail.trailId, trail.name, when);
     try {
       const t = await api<TrailSummary>(offline, 'POST', '/trails/import', { query: trail.name, near });
       setTrails(await api<TrailSummary[]>(offline, 'GET', '/trails/search'));
@@ -953,8 +955,9 @@ export default function App() {
           const d: Extract<PlannerAction, { type: 'discover' }> = action;
           setStatus(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           try {
-            const found = await api<{ results: NearbyTrail[] }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
+            const found = await api<{ results: NearbyTrail[]; notice?: string }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
             setStatus('');
+            if (found.notice) say(found.notice);
             action = showResults(d, found.results);
           } catch (e) {
             setStatus('');
@@ -1294,7 +1297,9 @@ export default function App() {
                         <Text style={styles.meta}>
                           {miles(t.lengthMeters)} mi · ~{formatMinutes(t.estimatedMinutes)} · {miles(t.distanceFromCenterMeters)} mi away
                         </Text>
-                        <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>{t.difficulty} (est.)</Text>
+                        <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>
+                          {t.trailId ? `★ featured · ${t.difficulty}` : `${t.difficulty} (est.)`}
+                        </Text>
                       </View>
                       <Button
                         title="Plan this"
@@ -1366,7 +1371,25 @@ export default function App() {
               {offline && visibleTrails.length === 0 && (
                 <Text style={styles.body}>Nothing downloaded. Go online and open a trail to download it.</Text>
               )}
-              {visibleTrails.map((t) => (
+              {visibleTrails.some((t) => t.featured) && <Text style={styles.label}>Well-known Massachusetts hikes</Text>}
+              {visibleTrails
+                .filter((t) => t.featured)
+                .sort((a, b) => (a.difficultyScore ?? 0) - (b.difficultyScore ?? 0))
+                .map((t) => (
+                  <Pressable key={t.id} onPress={() => openTrail(t.id)} style={styles.trailRow} accessibilityLabel={`Featured trail ${t.name}`}>
+                    <Text style={styles.trailName}>
+                      {t.name}
+                      {packages[t.id] ? '  ✓ downloaded' : ''}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {t.town} · {(t.distanceMeters / 1609.344).toFixed(1)} mi · +{Math.round(t.elevationGainMeters * 3.28084)} ft · ~{formatMinutes(t.estimatedMinutes ?? 0)}
+                    </Text>
+                    {t.blurb ? <Text style={styles.meta}>{t.blurb}</Text> : null}
+                    {t.difficulty && <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>{t.difficulty}</Text>}
+                  </Pressable>
+                ))}
+              {visibleTrails.some((t) => t.featured) && visibleTrails.some((t) => !t.featured) && <Text style={styles.label}>Other trails</Text>}
+              {visibleTrails.filter((t) => !t.featured).map((t) => (
                 <Pressable key={t.id} onPress={() => openTrail(t.id)} style={styles.trailRow}>
                   <Text style={styles.trailName}>
                     {t.name}

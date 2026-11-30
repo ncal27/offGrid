@@ -33,7 +33,8 @@ describe('Use case: find hiking places near a town, ranked', () => {
   it('picks up a radius and a ranking preference', () => {
     expect(parseDiscovery('find the longest hikes within 3 miles of Dover, Massachusetts')).toMatchObject({ radiusMiles: 3, sort: 'longest' });
     expect(parseDiscovery('any easy trails around Wellesley within 8 km')).toMatchObject({ near: 'Wellesley, MA', radiusMiles: 5, sort: 'easiest' });
-    expect(parseDiscovery('trails near Needham within 99 miles')!.radiusMiles).toBe(15); // capped
+    expect(parseDiscovery('trails near Needham within 99 miles')!.radiusMiles).toBe(50); // capped
+    expect(parseDiscovery('hiking places near Wellesley within 40 miles')!.radiusMiles).toBe(40); // reaches Wachusett
   });
 
   it('is not triggered by planning a specific trail', () => {
@@ -83,5 +84,28 @@ describe('Use case: find hiking places near a town, ranked', () => {
 
   it('only picks by name on a distinctive word, not "trail" or "path"', () => {
     expect(parseChoice('the trail one', RESULTS)).toBeNull();
+  });
+});
+
+describe('Use case: featured, well-known trails ranked alongside live results', () => {
+  // Featured trails are rated from real elevation (score / 50 puts them on the same 0-3 scale).
+  const featured = (name: string, mi: number, difficulty: NearbyTrail['difficulty'], score: number): NearbyTrail => ({
+    ...trail(name, mi, 9, difficulty, score),
+    trailId: name.toLowerCase().replace(/\W+/g, '-'),
+    elevationRated: true,
+  });
+  const MIXED = [
+    featured('Walden Pond Loop', 2.2, 'easy', 0.42),
+    featured('Middlesex Fells Skyline Trail', 8, 'hard', 2.66),
+    featured('Blue Hills Great Blue Hill', 3.2, 'moderate', 1.26),
+    trail('Town Forest Loop', 2.1, 2, 'moderate', 1.1),
+    featured('Mount Wachusett Summit Loop', 4.1, 'hard', 2.04),
+  ];
+  it('"hardest" and "easiest" put the well-known examples in a sensible order', () => {
+    expect(sortTrails(MIXED, 'hardest').map((t) => t.name)[0]).toBe('Middlesex Fells Skyline Trail');
+    expect(sortTrails(MIXED, 'hardest').map((t) => t.name)[1]).toBe('Mount Wachusett Summit Loop');
+    expect(sortTrails(MIXED, 'easiest').map((t) => t.name)[0]).toBe('Walden Pond Loop');
+    const levels = new Set(MIXED.filter((t) => t.trailId).map((t) => t.difficulty));
+    expect([...levels].sort()).toEqual(['easy', 'hard', 'moderate']);
   });
 });

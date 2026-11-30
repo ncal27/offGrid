@@ -5,7 +5,7 @@ team-level plan; `docs/roadmap.md` is the detailed engineering backlog under
 it. When a decision is made, log it in "Decisions made" with the date and
 reason.
 
-**Current version:** 1.0.0 (2026-11-19). See `CHANGELOG.md`.
+**Current version:** 1.1.0 (2026-11-30). See `CHANGELOG.md`.
 **Goal:** a class project with a **live demo**: working by the **week of Dec 2**,
 field-tested on Wellesley trails, and final on **Dec 9**. Free and
 open-source tools only; robust enough to demo, not to sell.
@@ -98,6 +98,7 @@ improvement is done server-side from that pool.
 | 2026-11-19 | **Ready-made photo model; no custom training** | Time and complexity |
 | 2026-11-19 | **A short disclaimer is enough** for liability (class project) | See wording below |
 | 2026-11-24 | **No on-device / offline model training.** Phones only compare photos; shared photos sync when signal returns and are accumulated server-side | Keeps phones simple and private; learning happens centrally from reviewed photos |
+| 2026-11-30 | **Featured trails: well-known Massachusetts hikes**, built into the app: Walden Pond (easy), Noanet Peak (easy), Blue Hills / Great Blue Hill (moderate), Mount Wachusett (hard), Middlesex Fells Skyline (hard). Difficulty from real elevation with the Shenandoah formula | People recognise them; an easy / moderate / hard spread shows off ranking; built-in data doesn't depend on OpenStreetMap's busy servers during the demo |
 | 2026-11-24 | **Warn hikers not to close the app once offline** (downloads live in memory until real storage exists) | Closing it would lose the trip |
 | 2026-11-19 | **Shared ownership**: no fixed roles; anyone can work on anything, and the lead reviews | Small team, short timeline |
 
@@ -110,5 +111,4 @@ park rules."
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| Q-B | **Which 2–3 trails to field-test** in the week of Dec 2? | Team to decide after looking them up. My suggestion: Brook Path (easy), Rocky Ledges (landmarks), Waban Arches (most recognizable). |
 | Q-C | **GitHub repo name and visibility.** | Private repo named `offgrid`; add classmates as collaborators. |

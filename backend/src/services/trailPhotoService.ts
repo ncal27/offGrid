@@ -86,7 +86,13 @@ export function geosearchParams(at: LatLng): Record<string, string> {
  * Turns Commons API responses into reference photos for `trail`, each tied
  * to its nearest place. Untrusted input: everything is checked.
  */
-export function photosFromCommons(trail: Trail, responses: unknown[]): LandmarkPhoto[] {
+export function photosFromCommons(
+  trail: Trail,
+  responses: unknown[],
+  limits: { maxTotal?: number; maxPerPlace?: number } = {},
+): LandmarkPhoto[] {
+  const maxTotal = limits.maxTotal ?? MAX_PHOTOS_PER_TRAIL;
+  const maxPerPlace = limits.maxPerPlace ?? MAX_PER_PLACE;
   const pages = new Map<number, any>();
   for (const r of responses) {
     const found = (r as any)?.query?.pages;
@@ -148,10 +154,10 @@ export function photosFromCommons(trail: Trail, responses: unknown[]): LandmarkP
   const kept: LandmarkPhoto[] = [];
   for (const { photo } of candidates) {
     const n = perPlace.get(photo.waypointId) ?? 0;
-    if (n >= MAX_PER_PLACE) continue;
+    if (n >= maxPerPlace) continue;
     perPlace.set(photo.waypointId, n + 1);
     kept.push(photo);
-    if (kept.length >= MAX_PHOTOS_PER_TRAIL) break;
+    if (kept.length >= maxTotal) break;
   }
   return kept;
 }

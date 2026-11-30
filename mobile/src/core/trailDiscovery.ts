@@ -10,7 +10,8 @@ import { parsePlace } from './tripPlannerDialog';
 
 export type SortKey = 'closest' | 'longest' | 'shortest' | 'easiest' | 'hardest' | 'quickest';
 export const DEFAULT_RADIUS_MILES = 5;
-export const MAX_RADIUS_MILES = 15;
+/** Featured trails are searched up to 50 miles (live OpenStreetMap results stay within 15). */
+export const MAX_RADIUS_MILES = 50;
 export const METERS_PER_MILE = 1609.344;
 
 export interface DiscoveryRequest {

@@ -27,7 +27,9 @@ describe('Use case: plan the Blue Hills (Great Blue Hill) hike with seasonal pho
     const { trail } = await download();
     expect(trail.branches.length).toBeGreaterThanOrEqual(5);
     const names = trail.branches.map((b: { name: string }) => b.name);
-    expect(names.some((n: string) => /red dot/i.test(n))).toBe(true);
+    // Skyline Trail pieces that the loop doesn't use stay on the map as side trails.
+    expect(names.some((n: string) => /skyline/i.test(n))).toBe(true);
+    expect(names.some((n: string) => /wildcat notch/i.test(n))).toBe(true);
     for (const b of trail.branches) expect(b.line.length).toBeGreaterThanOrEqual(2);
   });
 

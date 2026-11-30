@@ -20,7 +20,8 @@
     "demo": "node scripts/demo.mjs",
     "test:scripts": "node --test scripts/changes.test.mjs scripts/appBuildConfig.test.mjs",
     "preview": "node scripts/preview.mjs",
-    "data:blue-hills": "cd backend && npx ts-node scripts/buildBlueHills.ts"
+    "data:blue-hills": "cd backend && npx ts-node scripts/buildBlueHills.ts",
+    "data:featured": "cd backend && npx ts-node scripts/buildFeaturedTrails.ts"
   },
   "license": "UNLICENSED",
   "engines": {
