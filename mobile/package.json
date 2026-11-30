@@ -1,13 +1,13 @@
 {
   "name": "@offgrid/mobile",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@offgrid/shared": "1.0.0",
+    "@offgrid/shared": "1.1.0",
     "jpeg-js": "0.4.4"
   },
   "devDependencies": {

@@ -26,6 +26,13 @@ differs from the last release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+The demo-ready release: plan any trail by voice or text, download it with
+photos and the day's forecast, hike it with live GPS (or a simulated walk),
+get guidance back when off route, an SOS screen, "tell a friend", and a hike
+summary at the end. Falls back to `1.0.0` (git tag) if needed.
+
 ### Added
 - Live GPS hiking (`expo-location`, works with no signal; only while OffGrid is on screen in Expo Go): "you are here" and your track on the map, progress bar, distance done/left and an arrival time from your own pace, hazard-ahead prompts. **🧪 Simulate hike** walks the route (with one detour off the trail) for classroom demos. (Team, Claude Code, 2026-11-30)
 - Off route: "You're 53 m off the trail. Head north, about 53 m, back the way you came", with the way back drawn dashed on the map. **Back to start** retraces your own track to where you began, with distance and time. (Team, Claude Code, 2026-11-30)
@@ -70,8 +77,6 @@ differs from the last release.
 - BUG-020: a hazard's severity could be silently downgraded to "minor" when its reporter later said "not there". Regression test added (Ironhide). (Team, Claude Code, 2026-11-24)
 - BUG-018: `npm run changes` no longer lists Expo build caches (`.expo`, `web-build`) as changes. BUG-019: cutting a release no longer leaves `VERSION` reported as changed. Both have regression tests in `scripts/changes.test.mjs`, now part of `npm run check` and CI. (Team, Claude Code, 2026-11-24)
 
-### Removed
-
 ### Security
 - App: patched `minimatch` (11.0.6) inside Expo's build tool `@expo/fingerprint` via an npm override, clearing the 3 moderate advisories (a build-time denial-of-service in file-pattern matching). `npm audit fix --force` would have downgraded Expo 58 → 52 instead. (Team, Claude Code, 2026-11-25)
 
@@ -103,4 +108,5 @@ confidence tiers). Everything after this is tracked against it
 - BUG-001 to BUG-016. Details and the regression test guarding each are in `docs/BUGS.md` (Ironhide protocol).
 
 [Unreleased]: #unreleased
+[1.1.0]: #110---2026-11-30
 [1.0.0]: #100---2026-11-19

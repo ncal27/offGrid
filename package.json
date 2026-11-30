@@ -1,7 +1,7 @@
 {
   "name": "offgrid",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OffGrid: plan trails online, download them for fully offline navigation, and confirm your position in the field with photo-based landmark matching.",
   "workspaces": [
     "packages/*",
