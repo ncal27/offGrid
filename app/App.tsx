@@ -37,6 +37,7 @@ import { afterSearchNotFound, IDLE, PlannerAction, PlannerState, respond, showRe
 import { formatMinutes, miles, SortKey } from '../mobile/src/core/trailDiscovery';
 import { ApiError, describeFailure, DownloadReport, installNetworkGuard, joinDictation, readinessFor } from '../mobile/src/core/appSupport';
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
+import { EmergencyScreen, HikePanel, TellAFriend, useHike, WeatherCard } from './hike';
 
 /**
  * Speech-to-text for "Plan by voice". In browsers that have it (Chrome, Edge,
@@ -245,8 +246,15 @@ function RouteMap({
   onPick,
   onMiss,
   onSelectPlace,
+  track = [],
+  guide = [],
+  you = null,
 }: {
   pkg: TripPackage;
+  /** The GPS track walked so far, the way back to follow (dashed), and "you are here". */
+  track?: LatLng[];
+  guide?: LatLng[];
+  you?: LatLng | null;
   picked: LatLng | null;
   queued: LatLng[];
   selectedPlaceId: string | null;
@@ -386,6 +394,18 @@ function RouteMap({
             </G>
           );
         })}
+        {track.length > 1 && (
+          <Polyline points={track.map((q) => `${toXY(q).x},${toXY(q).y}`).join(' ')} fill="none" stroke="#1565c0" strokeOpacity={0.55} strokeWidth={3 / z} strokeLinejoin="round" />
+        )}
+        {guide.length > 1 && (
+          <Polyline points={guide.map((q) => `${toXY(q).x},${toXY(q).y}`).join(' ')} fill="none" stroke="#ef6c00" strokeWidth={4 / z} strokeDasharray={`${8 / z},${5 / z}`} strokeLinecap="round" />
+        )}
+        {you && (
+          <G>
+            <Circle cx={toXY(you).x} cy={toXY(you).y} r={13 / z} fill="#1e88e5" fillOpacity={0.2} />
+            <Circle cx={toXY(you).x} cy={toXY(you).y} r={6 / z} fill="#1e88e5" stroke="#fff" strokeWidth={2.5 / z} />
+          </G>
+        )}
         {picked && (
           <G>
             <Circle cx={toXY(picked).x} cy={toXY(picked).y} r={10 / z} fill="none" stroke="#1565c0" strokeWidth={3 / z} />
@@ -757,6 +777,12 @@ export default function App() {
   const [error, setError] = useState('');
 
   const pkg = openTrailId ? packages[openTrailId] ?? null : null;
+  const [sosOpen, setSosOpen] = useState(false);
+  const [friendFor, setFriendFor] = useState<string | null>(null);
+  const hiking = useHike((id) => {
+    const h = Object.values(packages).flatMap((p) => p.hazards).find((x) => x.id === id);
+    return h ? `${HAZARD_TYPES.find((t) => t.type === h.hazardType)?.label ?? 'hazard'} (${h.severity})` : 'a reported hazard';
+  });
 
   const run = useCallback(async (fn: () => Promise<void>) => {
     setError('');
@@ -778,8 +804,9 @@ export default function App() {
     if (accepted && !offline) loadTrails();
   }, [accepted, offline, loadTrails]);
 
-  const fetchPackage = async (trailId: string) => {
-    const p = await api<TripPackage>(offline, 'POST', `/trails/${encodeURIComponent(trailId)}/package`, {});
+  /** Downloads a trail; `date` (the trip day, default today) picks which day's forecast is saved with it. */
+  const fetchPackage = async (trailId: string, date: Date = new Date()) => {
+    const p = await api<TripPackage>(offline, 'POST', `/trails/${encodeURIComponent(trailId)}/package`, { date: date.toLocaleDateString('en-CA') });
     setPackages((prev) => ({ ...prev, [trailId]: p }));
     return p;
   };
@@ -856,8 +883,8 @@ export default function App() {
 
   /** Downloads the chosen trail and its photos, sets the season, and confirms. */
   const finishPlan = async (trailId: string, name: string, when: WhenInfo) => {
-    setStatus(`Planning ${name}: downloading the trail and photos…`);
-    const p = await fetchPackage(trailId);
+    setStatus(`Planning ${name}: downloading the trail, photos and forecast…`);
+    const p = await fetchPackage(trailId, when.date ?? new Date());
     setPicked(null);
     setPlaceId(null);
     setOpenTrailId(trailId);
@@ -1019,7 +1046,13 @@ export default function App() {
     });
 
   /** Sends a report/vote now, or queues it on the device if offline. */
-  const send = (item: QueuedUpload) =>
+  const send = (item: QueuedUpload) => {
+    if (item.kind === 'report') hiking.count('hazardsReported');
+    if (item.kind === 'vote' && item.body.voterId === DEVICE_HIKER_ID) hiking.count('hazardsConfirmed');
+    if (item.kind === 'photo') hiking.count('photosShared');
+    return sendNow(item);
+  };
+  const sendNow = (item: QueuedUpload) =>
     run(async () => {
       if (offline) {
         setQueue((q) => [...q, item]);
@@ -1130,9 +1163,16 @@ export default function App() {
   };
 
   const header = (
-    <View style={styles.header}>
-      <Text style={styles.title}>OffGrid</Text>
-      <Text style={styles.subtitle}>Plan online. Hike offline.</Text>
+    <View style={[styles.header, { flexDirection: 'row', alignItems: 'center' }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>OffGrid</Text>
+        <Text style={styles.subtitle}>Plan online. Hike offline.</Text>
+      </View>
+      {accepted && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Emergency" onPress={() => setSosOpen(true)} style={styles.sosBtn}>
+          <Text style={styles.sosBtnText}>🆘 SOS</Text>
+        </Pressable>
+      )}
     </View>
   );
 
@@ -1376,6 +1416,7 @@ export default function App() {
                   {item.ok ? '✓' : '✗'} {item.text}
                 </Text>
               ))}
+              <WeatherCard pkg={pkg} />
               <Text style={styles.readyAdvice}>{r.advice}</Text>
               <View style={styles.row}>
                 {!r.ready && !offline && (
@@ -1387,6 +1428,18 @@ export default function App() {
           );
         })()}
 
+        {pkg && hiking.hike?.trailId === pkg.trailId && (
+          <HikePanel
+            pkg={pkg}
+            h={hiking.hike}
+            onToggleBack={hiking.toggleBack}
+            onEnd={hiking.end}
+            onClose={hiking.close}
+            onDismissHazard={hiking.dismissHazard}
+          />
+        )}
+        {pkg && friendFor === pkg.trailId && <TellAFriend trail={pkg.trail} onClose={() => setFriendFor(null)} />}
+
         {pkg && (
           <>
             <View style={styles.card}>
@@ -1394,8 +1447,19 @@ export default function App() {
               <Text style={styles.meta}>
                 {(pkg.trail.distanceMeters / 1609).toFixed(1)} mi · version {pkg.trailVersion} · saved on this device
               </Text>
+              {!hiking.hike && (
+                <View style={styles.row}>
+                  <Button title="🥾 Start hike" onPress={() => hiking.startGps(pkg)} />
+                  <Button title="🧪 Simulate hike" kind="demo" onPress={() => hiking.startSimulated(pkg)} />
+                  {friendFor !== pkg.trailId && <Button title="📨 Tell a friend" kind="secondary" onPress={() => setFriendFor(pkg.trailId)} />}
+                </View>
+              )}
+              {!readiness || readiness.trailId !== pkg.trailId || readiness.dismissed ? <WeatherCard pkg={pkg} /> : null}
               <RouteMap
                 pkg={pkg}
+                track={hiking.hike?.trailId === pkg.trailId ? hiking.track() : []}
+                guide={hiking.hike?.wayBack?.line ?? hiking.hike?.backToStart?.line ?? []}
+                you={hiking.hike?.trailId === pkg.trailId ? hiking.latestFix()?.location ?? null : null}
                 picked={picked}
                 queued={queuedHere.map((q) => q.location)}
                 onPick={(p) => {
@@ -1498,6 +1562,13 @@ export default function App() {
         )}
         <Text style={styles.footer}>Map data © OpenStreetMap contributors · Photos: Wikimedia Commons (credited per photo) · demo build</Text>
       </ScrollView>
+      <EmergencyScreen
+        visible={sosOpen}
+        onClose={() => setSosOpen(false)}
+        lastFix={hiking.latestFix()}
+        simulated={hiking.hike?.mode === 'sim' && !hiking.hike.summary}
+        trail={pkg?.trail ?? Object.values(packages)[0]?.trail ?? null}
+      />
       <PhotoViewer
         photo={viewerPhoto}
         pkg={pkg}
@@ -1591,6 +1662,8 @@ const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   previewCell: { flex: 1, maxWidth: '25%' },
   previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },
+  sosBtn: { backgroundColor: '#c62828', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12 },
+  sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },
   thumbCaption: { fontSize: 11, color: '#5d6f64' },
   viewer: { flex: 1, backgroundColor: 'rgba(10,20,14,0.94)', justifyContent: 'center', padding: 16, gap: 12 },

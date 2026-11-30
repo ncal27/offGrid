@@ -1,4 +1,4 @@
-# Handoff: where OffGrid is (2026-11-24)
+# Handoff: where OffGrid is (2026-11-30)
 
 Read this first if you're picking the project up. Rules for changing anything:
 log it in `CHANGELOG.md`, follow the Ironhide protocol (every bug fix gets a
@@ -60,15 +60,24 @@ see `AGENTS.md`.
    Or ask **"I'm looking for a hiking place near Needham"**: OffGrid lists the
    trails within 5 miles with length, time and difficulty. Tap **Hardest** /
    **Longest** / **Quickest** (or say it), then "number 2" or **Plan this**.
-6. Press **Go offline** (top). The banner shows "Internet requests blocked:
+6. **On the trail (simulated):** open the trail, tap **📨 Tell a friend**
+   (shows the WhatsApp/SMS message with the expected return time), then
+   **🧪 Simulate hike**. The blue dot walks the route: progress, distance
+   left and arrival time update; partway it wanders off and a red **"You're
+   off the trail. Head north, about 53 m…"** box appears with the way back
+   dashed on the map. Tap **↩︎ Back to start**, then **🆘 SOS** (big
+   coordinates, nearest trailhead, Call 911), then **End hike** for the
+   summary card. The saved forecast is on the trail card. Outdoors on a
+   phone, **🥾 Start hike** does the same with real GPS.
+7. Press **Go offline** (top). The banner shows "Internet requests blocked:
    N · sent: 0". For the strongest proof on a phone, also switch on airplane
    mode. Only downloaded trails are listed; the map and photos still work.
-7. **Where am I?** Take or choose a photo of a landmark: the app answers
+8. **Where am I?** Take or choose a photo of a landmark: the app answers
    "Probably Eliot Tower, 9x% (high)" with the closest reference photo next
    to yours. If it's unsure it asks for another photo. Share it as a reference
    photo: it waits on the device ("waiting to upload").
-8. Report a hazard and tap "Not there" too; the banner counts what's waiting.
-9. Press **Back online**: "synced N changes", and everything uploads.
+9. Report a hazard and tap "Not there" too; the banner counts what's waiting.
+10. Press **Back online**: "synced N changes", and everything uploads.
 
 How good is "Where am I?" Tested by hiding each real Blue Hills photo and
 asking the app to place it from the others: 10 of 11 right (the miss was
@@ -180,11 +189,10 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
    names work. Tune `IMPORT_BBOX` or the matching in
    `backend/src/services/osmImportService.ts` if needed. Behind a proxy, run
    the backend with `NODE_USE_ENV_PROXY=1`.
-2. **Live GPS on the trail** (`expo-location`): show "you are here" on the
-   route, feed fixes to `OfflineNavigator` (`mobile/src/core`) for on/off-route
-   and "approaching hazard → Still there?" prompts. Using the shared mobile
-   code from the app needs a `metro.config.js` with `watchFolders` pointing at
-   `../mobile` and `../packages`.
+2. **Field-test live GPS** (built 2026-11-30): walk a real trail with
+   **🥾 Start hike** on an iPhone and the Android, and check the dot, the
+   off-route box and the ETA. Report hazards from the phone's real GPS fix
+   (still uses where you tap).
 3. **Real offline storage**: save the downloaded package on the phone
    (`expo-file-system`) by implementing `StorageAdapter`, so the trail works
    in airplane mode. This is the core of the demo.
@@ -249,6 +257,15 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
   already loaded. Next step: download thumbnails into the trip package.
 - The Skyline Trail is several disconnected pieces in OpenStreetMap; the
   longest one is drawn as the main route and the rest as side trails.
+
+- **GPS only records while OffGrid is on screen** (Expo Go can't track in
+  the background; that needs a custom app build). Locking the phone pauses
+  the track; it resumes when you come back, joining the gap with a straight
+  line. The track also lives in memory, like downloads.
+- "Tell a friend" only sends a message; nothing alerts anyone automatically
+  if you're late. ETA ignores hills (no elevation data).
+- The forecast is from download time; download again for a fresher one.
+  Open-Meteo forecasts up to 16 days ahead.
 
 - The hiker ID changes each time the app starts (sign-in is task 4).
 - Hazards are placed where you tap the trail, not from the phone's GPS yet (task 2).

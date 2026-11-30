@@ -1,3 +1,4 @@
-// Tests never call real outside services. Tests that need trail photos plug
-// in a stand-in with _setCommonsFetcherForTests, which overrides this.
+// Tests never call real outside services. Tests that need trail photos or weather
+// plug in a stand-in (_setCommonsFetcherForTests, _setWeatherFetcherForTests), which overrides this.
 process.env.OFFGRID_TRAIL_PHOTOS = 'off';
+process.env.OFFGRID_WEATHER = 'off';

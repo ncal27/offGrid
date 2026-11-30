@@ -6,6 +6,7 @@ import { findNearbyTrails } from '../services/osmNearbyService';
 import { buildTripPackage } from '../services/packageService';
 import { addOfficialPhotos, getAllPhotosForTrail } from '../services/landmarkPhotoService';
 import { findTrailPhotos } from '../services/trailPhotoService';
+import { forecastForTrail, parseTripDate } from '../services/weatherService';
 
 export const trailsRouter = Router();
 
@@ -121,11 +122,25 @@ trailsRouter.get('/:id', (req, res) => {
   res.json(trail);
 });
 
-trailsRouter.post('/:id/package', (req, res) => {
-  const pkg = buildTripPackage(req.params.id);
-  if (!pkg) {
-    res.status(404).json({ error: 'trail_not_found' });
-    return;
+/**
+ * Downloads a trip package. Optional body `{ date: "YYYY-MM-DD" }` (the trip
+ * date, default today) adds that day's forecast so it can be read offline.
+ */
+trailsRouter.post('/:id/package', async (req, res, next) => {
+  try {
+    const date = parseTripDate(req.body?.date);
+    if (date === 'invalid') {
+      res.status(400).json({ error: 'invalid_date' });
+      return;
+    }
+    const pkg = buildTripPackage(req.params.id);
+    if (!pkg) {
+      res.status(404).json({ error: 'trail_not_found' });
+      return;
+    }
+    const { weather, note } = await forecastForTrail(pkg.trail, date ?? new Date().toLocaleDateString('en-CA'));
+    res.json({ ...pkg, weather, ...(note ? { weatherNote: note } : {}) });
+  } catch (err) {
+    next(err);
   }
-  res.json(pkg);
 });

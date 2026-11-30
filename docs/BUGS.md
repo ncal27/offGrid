@@ -31,6 +31,8 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-023 | `mobile/test/integration/appSupport.test.ts` ("adds a second dictation to the first"), shown to fail with the bug reintroduced |
 | BUG-024 | `mobile/test/integration/appSupport.test.ts` ("installs only once"), shown to fail with the bug reintroduced |
 | BUG-025 | `appSupport.test.ts` ("failures say what actually went wrong") and `nearbyTrails.test.ts` ("when OpenStreetMap is busy"), both shown to fail with the bug reintroduced |
+| BUG-026 | `mobile/test/integration/hikeTracking.test.ts` ("…ending ON the trail"), shown to fail before the fix (target was 36 m from the trail) |
+| BUG-027 | `mobile/test/integration/hikeTracking.test.ts` ("check the saved forecast", different-day case), shown to fail before the fix |
 
 ## Review log
 
@@ -46,6 +48,29 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-027 — sunset warning fired for a hike on a different day than the forecast
+
+- **Severity:** Low (a false warning, mostly in demos).
+- **Where:** `describeWeather()` in `mobile/src/core/hikeTracker.ts` (new, unreleased).
+- **What happened:** it compared only clock times, so a simulated walk at
+  10 PM on Monday was warned about Saturday's 4:12 PM sunset.
+- **Fix:** warn only when the expected finish is on the forecast's own date.
+- **How it was caught:** browser test with the real Open-Meteo forecast, before commit.
+
+### BUG-026 — "the way back" led to a spot still off the trail
+
+- **Severity:** Medium (the off-route guidance is a safety feature).
+- **Where:** `HikeTracker.wayBack()` in `mobile/src/core/hikeTracker.ts` (new, unreleased).
+- **What happened:** the way back ended at the last track point counted as
+  "on the trail", but that only means within 50 m of it. In the browser test
+  the app said "You're 53 m off the trail. Head north, about 18 m…", which
+  would have left the hiker ~35 m from the trail.
+- **Fix:** retrace the track to where you were last near the trail, then add
+  the step onto the nearest point of the trail itself.
+- **How it was caught:** browser test of the simulated hike, before commit.
+- **Guarded by:** `hikeTracking.test.ts`, which now checks the target is
+  within 2 m of the trail. Shown failing (36 m) before the fix.
 
 ### BUG-025 — every planner failure said "I can't reach OpenStreetMap", which looked like being stuck offline
 

@@ -227,6 +227,33 @@ export interface TripPackage {
   landmarkPhotos: LandmarkPhoto[];
   /** Only 'verified' hazard reports ship here — see HazardReportStatus. */
   hazards: HazardReport[];
+  /**
+   * The forecast for the trip date at the trailhead, saved at download time so
+   * it's readable offline. Null when no forecast was available (date too far
+   * ahead, or the weather service didn't answer); `weatherNote` says why.
+   */
+  weather?: TripWeather | null;
+  weatherNote?: string;
+}
+
+/** One day's forecast (Open-Meteo), as saved in a TripPackage. */
+export interface TripWeather {
+  /** YYYY-MM-DD, local to the trail. */
+  date: string;
+  /** WMO weather code and its plain-language meaning, e.g. 51 → "Light drizzle". */
+  code: number;
+  summary: string;
+  highF: number;
+  lowF: number;
+  precipChancePct: number | null;
+  precipInches: number;
+  windMph: number;
+  /** Local clock times, "HH:MM". */
+  sunrise: string;
+  sunset: string;
+  /** When the forecast was downloaded (ISO), so the app can say "as of". */
+  fetchedAt: string;
+  source: 'Open-Meteo';
 }
 
 export interface GpsFix {
