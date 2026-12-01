@@ -96,6 +96,28 @@ export function parsePlace(text: string): string | null {
 }
 
 /** A trail/park name from a short answer like "it's called Ponkapoag Pond Trail". */
+/**
+ * The speech engine's best guesses for what was said, best first: pick the one
+ * that makes the most sense to OffGrid (names a known trail, or a known place to
+ * search near), falling back to the engine's first guess.
+ */
+export function pickBestTranscript(alternatives: string[], trails: KnownTrail[], now: Date = new Date()): string {
+  const candidates = alternatives.map((a) => (a ?? '').trim()).filter(Boolean);
+  if (candidates.length === 0) return '';
+  const score = (text: string) => {
+    const req = parseTripRequest(text, trails, now);
+    const disc = parseDiscovery(text);
+    return (req.trailId ? 4 : 0) + (disc?.near && resolvePlace(disc.near) ? 3 : 0) + (disc?.filter ? 1 : 0) + (req.when ? 1 : 0);
+  };
+  let best = candidates[0];
+  let bestScore = score(best);
+  for (const c of candidates.slice(1)) {
+    const sc = score(c);
+    if (sc > bestScore) [best, bestScore] = [c, sc];
+  }
+  return best;
+}
+
 const WHEN_WORDS = /\b(?:on|this|next|tomorrow|today|tonight|for|in)\b/i;
 const NOT_NAME_WORDS = /\b(i|i'm|im|we|let's|lets|want|wanna|would|could|can|please|help|plan|planning|hike|hiking|trip|find|go|going|somewhere|anything|something|where|what|how|hello|hi|thanks)\b/i;
 /** Short text with no request words: probably just a place name ("Mount Washington"). */

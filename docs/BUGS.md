@@ -41,6 +41,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-033 | `mobile/test/integration/tripPlannerDialog.test.ts` ("naming a new place, even while a list is showing"), shown to fail before the fix |
 | BUG-034 | `mobile/test/integration/trailDiscovery.test.ts` ("understands the place even with 'the … area'"), shown to fail before the fix |
 | BUG-035 | `mobile/test/integration/trailDiscovery.test.ts` ("understands regions and whole states"), shown to fail before the fix (got "Western, NY") |
+| BUG-036 | `mobile/test/integration/tripPlannerDialog.test.ts` ("let's find something in Western Massachusetts…"), shown to fail before the fix |
 
 ## Review log
 
@@ -56,6 +57,20 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-036 — "let's find something in Western Massachusetts, medium, less than 12 miles" asked "what's the park called?"
+
+- **Severity:** High for the demo (reported by the project lead).
+- **Where:** `parseDiscovery` in `mobile/src/core/trailDiscovery.ts`.
+- **What happened:** a nearby search needed a hiking word ("hike",
+  "trail"); "something" didn't count, so the sentence became a search for a
+  park called "Western Massachusetts". And in "western mass medium
+  difficulty that's less…" the words after the place were glued onto it.
+- **Fix:** a known place plus a request word ("find", "something",
+  "anything") or a filter is enough; the place is the longest run of words
+  that is a known town or area (exact names only, so "waste" isn't Waite, ME).
+  Also: numbers said as words ("twelve miles"), and the speech engine's
+  other guesses are used when its first one names nothing OffGrid knows.
 
 ### BUG-035 — "trails in Western New York" measured distances from the town of Western, NY
 

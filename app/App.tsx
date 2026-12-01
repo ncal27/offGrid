@@ -33,7 +33,7 @@ import type {
 } from '../packages/shared/src/types';
 // Shared, platform-agnostic offline photo matching (resolved via metro.config.js).
 import { confidenceLevel, decodeJpeg, fingerprint, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
-import { afterSearchNotFound, IDLE, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
+import { afterSearchNotFound, IDLE, pickBestTranscript, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
 import { formatMinutes, miles, SortKey } from '../mobile/src/core/trailDiscovery';
 import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor } from '../mobile/src/core/appSupport';
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
@@ -1043,9 +1043,18 @@ export default function App() {
     // Speaking again ADDS to what's already in the box (BUG-023); results after "Plan it" are ignored (BUG-029).
     dictation.current.start(planText);
     recognizer.current = r;
+    // Ask for the engine's top guesses and keep the one that names a known trail or place
+    // ("western mass" over "waste and mass"), not always the first.
+    r.maxAlternatives = 5;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.onresult = (e: any) => {
-      const next = dictation.current.result(Array.from(e.results).map((x: any) => x[0].transcript).join(' '));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const segments: any[] = Array.from(e.results);
+      const done = segments.length > 0 && segments.every((x) => x.isFinal);
+      const guess = (k: number) => segments.map((x) => (x[k] ?? x[0]).transcript).join(' ');
+      const most = Math.max(1, ...segments.map((x) => x.length ?? 1));
+      const heard = done ? pickBestTranscript(Array.from({ length: most }, (_, k) => guess(k)), trails ?? []) : guess(0);
+      const next = dictation.current.result(heard);
       if (next !== null) setPlanText(next);
     };
     r.onend = () => {

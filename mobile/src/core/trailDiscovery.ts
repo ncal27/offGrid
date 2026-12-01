@@ -37,12 +37,12 @@ const toMiles = (n: string, unit: string) => Math.round((/^k/i.test(unit) ? Numb
 
 /** Difficulty and length limits ("medium", "under 5 miles", "at least 4 miles"); "within N miles" is the radius, not a length. */
 export function parseFilter(text: string): TrailFilter | undefined {
-  const t = (text ?? '').toLowerCase();
+  const t = spokenNumbers(text ?? '').toLowerCase();
   const f: TrailFilter = {};
   if (/\b(medium|moderate|intermediate|mid-level|mid level|middle)\b/.test(t)) f.difficulty = 'moderate';
   else if (/\b(hard|difficult|challenging|strenuous|tough|advanced)\b(?!est)/.test(t) && !/\bhardest\b/.test(t)) f.difficulty = 'hard';
   else if (/\b(easy|beginner|gentle|flat)\b/.test(t) && !/\beasiest\b/.test(t)) f.difficulty = 'easy';
-  const max = new RegExp(`\\b(?:under|less than|shorter than|below|no more than|up to|at most|max(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
+  const max = new RegExp(`\\b(?:under|less than|fewer than|shorter than|below|no more than|no longer than|up to|at most|max(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
   if (max) f.maxMiles = toMiles(max[1], max[2]);
   const min = new RegExp(`\\b(?:over|more than|longer than|at least|min(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
   if (min) f.minMiles = toMiles(min[1], min[2]);
@@ -66,9 +66,9 @@ export function describeFilter(f: TrailFilter | undefined, count: number): strin
   return len ? `${parts} ${len}` : parts;
 }
 
-const DISCOVERY = /\b(looking for|look for|find|search|suggest|recommend|show me|any|what are|what about|how about|where can i|options?|ideas?|good)\b/i;
+const DISCOVERY = /\b(looking for|look for|find|search|suggest|recommend|show me|any|anything|something|somewhere|anywhere|what are|what about|how about|where can i|options?|ideas?|good)\b/i;
 const OUTDOORS = /\b(hik\w*|trails?|walks?|spots?|places?|parks?|nature)\b/i;
-const NEAR = /\b(?:near|around|close to|nearby|by|in|outside(?: of)?)\s+([A-Za-z][A-Za-z .,'-]{1,60})/i;
+const NEAR = /\b(?:near|around|close to|nearby|by|in|outside(?: of)?|(?:mi|miles?|km|kilometers?) of)\s+([A-Za-z][A-Za-z .,'-]{1,60})/i;
 const PLACE_END = /\b(within|for|this|next|on|tomorrow|today|that|which|with|please|sorted|by distance|ranked|instead|then|too|maybe|under|over|less|more|shorter|longer|at least|at most|no more|up to|and|or)\b|\d|[.?!]/i;
 
 export function parseSort(text: string): SortKey | null {
@@ -82,17 +82,54 @@ export function parseSort(text: string): SortKey | null {
   return null;
 }
 
+const SMALL: Record<string, number> = {
+  zero: 0, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60 };
+/**
+ * Numbers said as words, as speech-to-text often writes them: "twelve miles" → "12 miles",
+ * "twenty five" → "25", "three and a half" → "3.5", "half a mile" → "0.5 mile".
+ */
+export function spokenNumbers(text: string): string {
+  return (text ?? '')
+    .replace(/\bhalf an? (mile|kilometer|km)\b/gi, '0.5 $1')
+    .replace(new RegExp(`\\b(${Object.keys(TENS).join('|')})(?:[ -](${Object.keys(SMALL).filter((w) => !['zero', 'a', 'an'].includes(w)).join('|')}))?\\b`, 'gi'),
+      (_m, t: string, u?: string) => String(TENS[t.toLowerCase()] + (u ? SMALL[u.toLowerCase()] : 0)))
+    .replace(new RegExp(`\\b(${Object.keys(SMALL).filter((w) => !['a', 'an'].includes(w)).join('|')})\\b(?=\\s+(?:and a half\\s+)?(?:mi|miles?|km|kilometers?)\\b)`, 'gi'),
+      (w: string) => String(SMALL[w.toLowerCase()]))
+    .replace(/\b(an?)\s+(mile|kilometer)\b/gi, '1 $2')
+    .replace(/\b(\d+) and a half\b/gi, (_m, n: string) => `${n}.5`);
+}
+
+/**
+ * The place in "…in Western Massachusetts medium difficulty that's less…": the longest
+ * run of words from the start that OffGrid knows as a town or area (BUG-036: the
+ * words after the place used to be glued on, so it wasn't recognised).
+ */
+function knownPlaceAtStart(text: string) {
+  const words = text.replace(/[,.;!?]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 6);
+  for (let n = words.length; n >= 1; n--) {
+    const hit = resolvePlace(words.slice(0, n).join(' '), { fuzzy: false }); // exact names only when picking words out of a sentence
+    if (hit) return hit;
+  }
+  return null;
+}
+
 /** null if the text isn't a "find hiking places near …" request. */
 export function parseDiscovery(text: string): DiscoveryRequest | null {
-  const t = (text ?? '').slice(0, 300);
+  const t = spokenNumbers((text ?? '').slice(0, 300));
   const radius = /\bwithin\s+(\d+(?:\.\d+)?)\s*(mi|miles?|km|kilometers?)\b/i.exec(t);
   const nearHit = NEAR.exec(t);
   // "a hike near Boston" counts too: an explicit "near"/"close to" a place (not just "in"),
   // because a named trail is matched before this is ever asked (BUG-028).
   const explicitNear = /\b(near|close to|nearby)\b/i.test(t);
   const placeText = nearHit && !/^me\b/i.test(nearHit[1]) ? nearHit[1].split(PLACE_END)[0] : '';
-  const known = placeText ? resolvePlace(placeText) : null;
-  const asked = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius || explicitNear) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
+  const known = placeText ? resolvePlace(placeText) ?? (nearHit ? knownPlaceAtStart(nearHit[1]) : null) : null;
+  const wanted = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
+  // About hiking (a hiking word), or "find something / anything …" or a filter in a known place (BUG-036).
+  const aboutHiking = OUTDOORS.test(t) || (!!known && (DISCOVERY.test(t) || !!wanted));
+  const asked = aboutHiking && (DISCOVERY.test(t) || !!radius || explicitNear || !!wanted) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
   // "hikes in the White Mountains": "in/around" + a town or hiking area OffGrid knows.
   const implicit = !asked && OUTDOORS.test(t) && !!known;
   if (!asked && !implicit) return null;
@@ -108,7 +145,8 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   radiusMiles = Math.min(MAX_RADIUS_MILES, Math.max(1, Math.round(radiusMiles * 10) / 10));
 
   let near: string | null = null;
-  if (nearHit && !/^me\b/i.test(nearHit[1])) near = parsePlace(nearHit[1].split(PLACE_END)[0]);
+  if (known) near = known.label;
+  else if (nearHit && !/^me\b/i.test(nearHit[1])) near = parsePlace(nearHit[1].split(PLACE_END)[0]);
   const filter = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
   // In a big region "closest to the middle" means nothing: show real hikes (longest) first unless asked otherwise.
   const sort = parseSort(t) ?? (known?.vague ? 'longest' : 'closest');

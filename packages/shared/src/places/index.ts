@@ -113,7 +113,7 @@ function editDistance(a: string, b: string, max: number): number {
  * hampshire", "the Berkshires area", "Worchester MA"), or null. Exact names
  * first, then hiking areas, then a one-letter slip (two for long names).
  */
-export function resolvePlace(text: string): KnownPlace | null {
+export function resolvePlace(text: string, opts: { fuzzy?: boolean } = {}): KnownPlace | null {
   let norm = normalizePlace(text);
   if (!norm || norm.length > 60) return null;
   // Whole phrase first: "Western New York" is a region, not the town of Western, NY.
@@ -131,7 +131,8 @@ export function resolvePlace(text: string): KnownPlace | null {
     const hit = pick(exact, state, norm);
     if (hit) return hit;
   }
-  if (norm.length < 5) return null;
+  // Short words are too easily a different town ("waste" vs Waite, ME): fuzzy only from 6 letters.
+  if (opts.fuzzy === false || norm.length < 6) return null;
   // Small misspellings (speech-to-text): same first letter, one edit (two for long names).
   const max = norm.length >= 8 ? 2 : 1;
   let best: { list: KnownPlace[]; key: string; d: number } | null = null;

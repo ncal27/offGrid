@@ -1,4 +1,4 @@
-import { afterSearchNotFound, cleanName, IDLE, MAX_FOLLOW_UPS, parsePlace, PlannerAction, PlannerState, respond } from '../../src/core';
+import { afterSearchNotFound, cleanName, IDLE, MAX_FOLLOW_UPS, parsePlace, pickBestTranscript, PlannerAction, PlannerState, respond } from '../../src/core';
 
 /**
  * Use case: the hiker asks OffGrid to plan a trip, but the place is unclear or
@@ -136,5 +136,43 @@ describe('Use case: a trail name and a known town in one sentence', () => {
   });
   it('and "hikes in the White Mountains" is a request for trails there', () => {
     expect(respond(IDLE, 'hikes in the White Mountains this weekend', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'White Mountains, NH', radiusMiles: 25 });
+  });
+});
+
+describe('Use case: "let\'s find something in Western Massachusetts, medium, less than 12 miles" (Ironhide: BUG-036)', () => {
+  it('is a nearby search with filters, even without the word "hike" or "trail"', () => {
+    for (const said of [
+      "let's find something in Western Massachusetts, medium difficulty that's less than 12 miles",
+      "Let's find something in western mass medium difficulty that's less than 12 miles",
+      "let's find something in Western Massachusetts medium difficulty that's less than 12 mi",
+    ]) {
+      expect({ said, ...respond(IDLE, said, TRAILS, NOW) }).toMatchObject({
+        said,
+        type: 'discover',
+        near: 'Western Massachusetts, MA',
+        filter: { difficulty: 'moderate', maxMiles: 12 },
+      });
+    }
+    expect(respond(IDLE, "let's find something in the Berkshires", TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'Berkshires, MA' });
+    expect(respond(IDLE, 'anything good near Stowe under five miles', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'Stowe, VT', filter: { maxMiles: 5 } });
+  });
+
+  it('still treats a named trail as that trail', () => {
+    expect(respond(IDLE, 'plan Blue Hills for Saturday', TRAILS, NOW)).toMatchObject({ type: 'open' });
+    expect(expectSearch(respond(IDLE, "Let's go hiking at Rocky Ledges on Sunday", TRAILS, NOW)).name).toBe('Rocky Ledges');
+  });
+});
+
+describe('Use case: speech-to-text alternatives and spoken numbers', () => {
+  it('understands numbers said as words', () => {
+    expect(respond(IDLE, 'medium trails near Worcester less than twelve miles', TRAILS, NOW)).toMatchObject({ filter: { difficulty: 'moderate', maxMiles: 12 } });
+    expect(respond(IDLE, 'hikes within twenty miles of Worcester', TRAILS, NOW)).toMatchObject({ near: 'Worcester, MA', radiusMiles: 20 });
+    expect(respond(IDLE, 'easy hikes near Concord under three and a half miles', TRAILS, NOW)).toMatchObject({ filter: { maxMiles: 3.5 } });
+  });
+
+  it("picks the speech engine's guess that makes sense (a real place or trail), not just the first", () => {
+    expect(pickBestTranscript(["let's find something in waste and mass", "let's find something in western mass"], TRAILS)).toBe("let's find something in western mass");
+    expect(pickBestTranscript(['plan blew hills for saturday', 'plan Blue Hills for Saturday'], TRAILS)).toBe('plan Blue Hills for Saturday');
+    expect(pickBestTranscript(['hello there'], TRAILS)).toBe('hello there');
   });
 });
