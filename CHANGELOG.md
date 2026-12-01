@@ -27,12 +27,16 @@ differs from the last release.
 ## [Unreleased]
 
 ### Added
+- Landing page: OffGrid logo, "Plan online. Hike offline.", what the app does, and the safety note with an "I understand, let's go" button, in green and white. New logo (`app/Logo.tsx`, `app/assets/logo.svg`): a mountain with a dashed trail to a pin, and a "no signal" mark; used in the header, as the app icon, Android icons, splash and browser favicon. App name is now "OffGrid". (Team, Claude Code, 2026-12-01)
 - Featured, well-known Massachusetts hikes built into the app, easy to hard: **Walden Pond Loop** (Concord, easy), **Noanet Peak** (Dover, easy), **Blue Hills: Great Blue Hill** (Milton, moderate), **Mount Wachusett Summit Loop** (Princeton, hard) and **Middlesex Fells Skyline Trail** (Medford/Stoneham, hard). Each is a real loop routed along OpenStreetMap paths through named places, with side trails, credited Wikimedia Commons photos and real elevation gain (USGS 10 m terrain via OpenTopoData). Shown first in the trail list with town, distance, climb, time and a difficulty badge. Rebuild with `npm run data:featured` (`backend/scripts/buildFeaturedTrails.ts`). (Team, Claude Code, 2026-11-30)
 - Difficulty from real elevation using the published Shenandoah formula (√(gain ft × 2 × miles): under 50 easy, under 100 moderate, else hard) and time from distance + climb (`packages/shared/src/difficulty.ts`). (Team, Claude Code, 2026-11-30)
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
 - Blue Hills: the main route is now a 3.2-mile loop from the Trailside Museum over Great Blue Hill, Eliot Tower, Wolcott and Hemenway Hills (was a 0.9-mile Skyline piece); places and photos unchanged; trail version 2, so downloaded copies show as out of date. (Team, Claude Code, 2026-11-30)
+
+### Fixed
+- BUG-028: vague spoken requests ("go hiking this Saturday") were looked up as trail names with no reply; now OffGrid asks which trail, and "a hike near Boston" searches near Boston. BUG-029: the mic could refill the box after Plan it, so the request looked ignored; progress and failures now always appear in the conversation. BUG-030: error pages were counted as saved photos, so "ready to hike" could be wrong. Regression tests for all three (Ironhide). (Team, Claude Code, 2026-12-01)
 
 ## [1.1.0] - 2026-11-30
 

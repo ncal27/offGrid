@@ -35,9 +35,10 @@ import type {
 import { confidenceLevel, decodeJpeg, fingerprint, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
 import { afterSearchNotFound, IDLE, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
 import { formatMinutes, miles, SortKey } from '../mobile/src/core/trailDiscovery';
-import { ApiError, describeFailure, DownloadReport, installNetworkGuard, joinDictation, readinessFor } from '../mobile/src/core/appSupport';
+import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor } from '../mobile/src/core/appSupport';
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
 import { EmergencyScreen, HikePanel, TellAFriend, useHike, WeatherCard } from './hike';
+import { BRAND, Logo } from './Logo';
 
 /**
  * Speech-to-text for "Plan by voice". In browsers that have it (Chrome, Edge,
@@ -110,7 +111,8 @@ function useBlockedCount() {
 const assetUrl = (u: string) => (u.startsWith('/') ? `${API_URL}${u}` : u);
 
 async function toDataUri(url: string): Promise<string> {
-  const blob = await (await fetch(url)).blob();
+  // Only real images count as saved (BUG-030: error pages were counted as photos).
+  const blob = await fetchImage(url);
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));
@@ -762,6 +764,9 @@ export default function App() {
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [planText, setPlanText] = useState('');
   const [listening, setListening] = useState(false);
+  const dictation = useRef(new Dictation());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recognizer = useRef<any>(null);
   const [planReply, setPlanReply] = useState('');
   // The "Ready to hike" checklist for the most recent download (per trail).
   const [readiness, setReadiness] = useState<{ trailId: string; report: DownloadReport; dismissed: boolean } | null>(null);
@@ -928,8 +933,22 @@ export default function App() {
    */
   const planTrip = () =>
     run(async () => {
+      try {
+        await planTripSteps();
+      } catch (e) {
+        // Any failure is answered in the conversation, never silently elsewhere on the page.
+        setPlannerState(IDLE);
+        say(`Sorry, that didn't work. ${describeFailure(e)}`);
+      }
+    });
+
+  const planTripSteps = async () => {
       const text = planText.trim();
       if (!text) return;
+      // Stop the mic: anything it delivers late must not refill the box (BUG-029).
+      dictation.current.stop();
+      recognizer.current?.stop?.();
+      setListening(false);
       if (offline) return say("You're offline. Planning needs signal, so go back online first.");
       setChat((c) => [...c.slice(-5), { who: 'you', text }]);
       setPlanText('');
@@ -954,6 +973,7 @@ export default function App() {
         if (action.type === 'discover') {
           const d: Extract<PlannerAction, { type: 'discover' }> = action;
           setStatus(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
+          say(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           try {
             const found = await api<{ results: NearbyTrail[]; notice?: string }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
             setStatus('');
@@ -982,6 +1002,7 @@ export default function App() {
         // search: look it up on OpenStreetMap (near a town if the hiker named one)
         const search: Extract<PlannerAction, { type: 'search' }> = action;
         setStatus(`Looking up "${search.name}"${search.near ? ` near ${search.near}` : ''} on OpenStreetMap…`);
+        say(`Looking up "${search.name}"${search.near ? ` near ${search.near}` : ''} on OpenStreetMap. This can take up to a minute…`);
         try {
           const t = await api<TrailSummary>(offline, 'POST', '/trails/import', {
             query: search.name,
@@ -1008,19 +1029,32 @@ export default function App() {
           }
         }
       }
-    });
+      // Never end without a reply.
+      setPlannerState(IDLE);
+      say("Sorry, I couldn't work that out. Try a trail or park name and a day, like \"Walden Pond on Saturday\".");
+  };
 
   const listen = () => {
     if (!BrowserSpeechRecognition) return;
     const r = new BrowserSpeechRecognition();
     r.lang = 'en-US';
     r.interimResults = true;
-    // Speaking again ADDS to what's already in the box (BUG-023: it used to replace it).
-    const before = planText;
+    // Speaking again ADDS to what's already in the box (BUG-023); results after "Plan it" are ignored (BUG-029).
+    dictation.current.start(planText);
+    recognizer.current = r;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    r.onresult = (e: any) => setPlanText(joinDictation(before, Array.from(e.results).map((x: any) => x[0].transcript).join(' ')));
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    r.onresult = (e: any) => {
+      const next = dictation.current.result(Array.from(e.results).map((x: any) => x[0].transcript).join(' '));
+      if (next !== null) setPlanText(next);
+    };
+    r.onend = () => {
+      dictation.current.stop();
+      setListening(false);
+    };
+    r.onerror = () => {
+      dictation.current.stop();
+      setListening(false);
+    };
     setListening(true);
     r.start();
   };
@@ -1167,7 +1201,8 @@ export default function App() {
 
   const header = (
     <View style={[styles.header, { flexDirection: 'row', alignItems: 'center' }]}>
-      <View style={{ flex: 1 }}>
+      <Logo size={44} />
+      <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={styles.title}>OffGrid</Text>
         <Text style={styles.subtitle}>Plan online. Hike offline.</Text>
       </View>
@@ -1180,18 +1215,50 @@ export default function App() {
   );
 
   if (!accepted) {
+    // Landing page: what OffGrid is, then the safety note to accept.
     return (
-      <SafeAreaView style={styles.screen}>
-        <StatusBar style="dark" />
-        {header}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Before you go</Text>
-          <Text style={styles.body}>
-            OffGrid is a student project. Trail and hazard information is community-reported and may be wrong or
-            out of date. Always use your own judgment, carry a paper map, and follow posted signs and park rules.
-          </Text>
-          <Button title="I understand" onPress={() => setAccepted(true)} />
-        </View>
+      <SafeAreaView style={styles.landing}>
+        <StatusBar style="light" />
+        <ScrollView contentContainerStyle={styles.landingInner}>
+          <View style={styles.landingHero}>
+            <Logo size={148} />
+            <Text style={styles.landingTitle} accessibilityRole="header">
+              OffGrid
+            </Text>
+            <Text style={styles.landingTagline}>Plan online. Hike offline.</Text>
+          </View>
+          <View style={styles.landingFeatures}>
+            {[
+              ['🗣️', 'Plan any hike by voice or text', 'Walden Pond to Mount Wachusett, easy to hard'],
+              ['📥', 'Download it with signal', 'Trail map, photos, places and the forecast'],
+              ['📍', 'Navigate with no bars', 'GPS, the way back if you wander off, and SOS'],
+              ['⚠️', 'Hazards from other hikers', 'Downed trees, flooding, confirmed on the trail'],
+            ].map(([icon, title, sub]) => (
+              <View key={title} style={styles.landingFeature}>
+                <Text style={styles.landingIcon}>{icon}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.landingFeatureTitle}>{title}</Text>
+                  <Text style={styles.landingFeatureSub}>{sub}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          <View style={styles.landingNote}>
+            <Text style={styles.landingNoteTitle}>Before you go</Text>
+            <Text style={styles.landingNoteBody}>
+              OffGrid is a student project. Trail and hazard information is community-reported and may be wrong or
+              out of date. Always use your own judgment, carry a paper map, and follow posted signs and park rules.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="I understand, let's go"
+            onPress={() => setAccepted(true)}
+            style={({ pressed }) => [styles.landingButton, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.landingButtonText}>I understand, let's go</Text>
+          </Pressable>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -1604,8 +1671,23 @@ export default function App() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f3f6f2' },
+  landing: { flex: 1, backgroundColor: BRAND.green },
+  landingInner: { padding: 24, paddingTop: 48, gap: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  landingHero: { alignItems: 'center', gap: 6 },
+  landingTitle: { fontSize: 44, fontWeight: '900', color: BRAND.white, letterSpacing: 0.5, marginTop: 8 },
+  landingTagline: { fontSize: 18, color: BRAND.mint, fontWeight: '600' },
+  landingFeatures: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 18, padding: 16, gap: 14 },
+  landingFeature: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  landingIcon: { fontSize: 26, width: 36, textAlign: 'center' },
+  landingFeatureTitle: { fontSize: 16, fontWeight: '800', color: BRAND.white },
+  landingFeatureSub: { fontSize: 13, color: BRAND.mint },
+  landingNote: { backgroundColor: BRAND.white, borderRadius: 18, padding: 16, gap: 6 },
+  landingNoteTitle: { fontSize: 16, fontWeight: '800', color: BRAND.greenDark },
+  landingNoteBody: { fontSize: 14, color: '#2f4a3a', lineHeight: 20 },
+  landingButton: { backgroundColor: BRAND.white, borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
+  landingButtonText: { fontSize: 18, fontWeight: '900', color: BRAND.green },
   header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 },
-  title: { fontSize: 28, fontWeight: '800', color: '#1b3a2a' },
+  title: { fontSize: 28, fontWeight: '800', color: BRAND.greenDark },
   subtitle: { fontSize: 14, color: '#4f6b5a' },
   netBar: {
     flexDirection: 'row',

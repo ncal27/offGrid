@@ -42,7 +42,10 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   const t = (text ?? '').slice(0, 300);
   const radius = /\bwithin\s+(\d+(?:\.\d+)?)\s*(mi|miles?|km|kilometers?)\b/i.exec(t);
   const nearHit = NEAR.exec(t);
-  const isDiscovery = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
+  // "a hike near Boston" counts too: an explicit "near"/"close to" a place (not just "in"),
+  // because a named trail is matched before this is ever asked (BUG-028).
+  const explicitNear = /\b(near|close to|nearby)\b/i.test(t);
+  const isDiscovery = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius || explicitNear) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
   if (!isDiscovery) return null;
 
   let radiusMiles = DEFAULT_RADIUS_MILES;

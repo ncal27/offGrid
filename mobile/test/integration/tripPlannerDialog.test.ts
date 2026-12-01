@@ -83,3 +83,27 @@ describe('Use case: OffGrid asks follow-up questions when it doesn\'t know the p
     expect(cleanName('!!')).toBeNull();
   });
 });
+
+describe('Use case: vague spoken requests get a follow-up, not a silent lookup (Ironhide: BUG-028)', () => {
+  it('asks which trail for "go hiking" style requests, instead of searching OpenStreetMap for a trail called "go hiking"', () => {
+    for (const said of [
+      "I'd like to go hiking this Saturday",
+      'I want to go hiking. Can you help me plan a trip?',
+      'Can we go out for a hike somewhere tomorrow',
+      "Let's go for a walk outside this weekend",
+    ]) {
+      const a = respond(IDLE, said, TRAILS, NOW);
+      expect({ said, type: a.type }).toEqual({ said, type: 'ask' });
+    }
+    expect(expectAsk(respond(IDLE, "I'd like to go hiking this Saturday", TRAILS, NOW)).state).toMatchObject({ when: { when: 'Saturday' } });
+  });
+
+  it('treats "a hike near <town>" as a request for places near that town', () => {
+    expect(respond(IDLE, 'I want to go on a hike near Boston this weekend', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'Boston, MA' });
+  });
+
+  it('still finds real names after "go hiking at …", and known trails "near" a town still open', () => {
+    expect(expectSearch(respond(IDLE, "Let's go hiking at Rocky Ledges on Sunday", TRAILS, NOW)).name).toBe('Rocky Ledges');
+    expect(respond(IDLE, 'hike Blue Hills near Milton on Saturday', TRAILS, NOW)).toMatchObject({ type: 'open' });
+  });
+});

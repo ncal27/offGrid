@@ -50,7 +50,16 @@ function matchKnownTrail(text: string, trails: KnownTrail[]): string | null {
 const STOP = /\b(this|next|on|tomorrow|today|tonight|in|for|please|can|could|and|with|around|at|so|then|i'm|im|i)\b|[,.?!]/i;
 const LEAD = /\b(?:hike|hiking|walk|walking|visit|trip|go|going|head|heading|explore|in|at|to)\s+([A-Za-z0-9][A-Za-z0-9 .'&-]{1,59})/gi;
 // Filler between the lead-in word and the name: "hike AT the …", "to HIKE …", "trip TO …".
-const FILLER = /^(?:(?:a|an|the|hike|hiking|trip|walk|to|in|at|on|up|around|me|my)\s+)+/i;
+const FILLER = /^(?:(?:a|an|the|hike|hiking|trip|walk|walking|to|in|at|on|up|around|me|my|go|going|out|for)\s+)+/i;
+/**
+ * Words that describe the outing, not a place: "go hiking", "go out for a
+ * walk somewhere". A "name" made only of these isn't a trail (BUG-028: it was
+ * looked up on OpenStreetMap as a trail called "go hiking", with no reply).
+ */
+const NOT_A_NAME = new Set([
+  'go', 'going', 'hike', 'hikes', 'hiking', 'walk', 'walks', 'walking', 'trip', 'out', 'outside', 'outdoors', 'somewhere',
+  'anywhere', 'for', 'a', 'an', 'the', 'some', 'nature', 'fun', 'day', 'plan', 'planning', 'me', 'my', 'us', 'together',
+]);
 
 /** Pulls a trail name out of the sentence for an OpenStreetMap lookup. */
 function extractName(text: string): string | null {
@@ -58,6 +67,7 @@ function extractName(text: string): string | null {
     const candidate = m[1].replace(FILLER, '').split(STOP)[0].trim().replace(/\s+/g, ' ');
     const words = tokens(candidate).filter((w) => !['a', 'trip', 'hike', 'me', 'my'].includes(w));
     if (words.length === 0 || words.length > 5) continue;
+    if (words.every((w) => NOT_A_NAME.has(w))) continue;
     if (/^(the )?(woods|mountains?|trails?|park)$/i.test(candidate)) continue;
     const clean = candidate.replace(/[^A-Za-z0-9 .'&-]/g, '').trim();
     if (clean.length >= 2) return clean;

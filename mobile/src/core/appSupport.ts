@@ -18,6 +18,52 @@ export function joinDictation(existing: string, spoken: string): string {
   return `${base} ${add}`;
 }
 
+/**
+ * One dictation session for the planner box. Browsers keep delivering the
+ * final transcript for a moment after you stop talking; once the request has
+ * been sent (stop()), late results are ignored, so the box doesn't refill
+ * with what was just sent and look like it was ignored (BUG-029).
+ */
+export class Dictation {
+  private live = false;
+  private before = '';
+
+  /** Starts listening; what's already in the box is kept (BUG-023). */
+  start(before: string): void {
+    this.live = true;
+    this.before = before;
+  }
+
+  /** The box's new text for a transcript, or null if this session already ended. */
+  result(transcript: string): string | null {
+    return this.live ? joinDictation(this.before, transcript) : null;
+  }
+
+  stop(): void {
+    this.live = false;
+  }
+
+  get active(): boolean {
+    return this.live;
+  }
+}
+
+/**
+ * Downloads a photo for saving on the device, and only succeeds for a real
+ * image. A rate-limit page (HTTP 429), a blocked request or an HTML error page
+ * used to be saved and counted as a "photo saved on this device" (BUG-030),
+ * so "You're ready to hike" could be shown without the photos.
+ */
+export async function fetchImage(url: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const blob = await res.blob();
+  const type = (res.headers.get('content-type') ?? blob.type ?? '').toLowerCase();
+  if (!type.startsWith('image/')) throw new Error(`not an image (${type || 'unknown type'})`);
+  if (blob.size === 0) throw new Error('empty image');
+  return blob.type ? blob : new Blob([blob], { type });
+}
+
 export class OfflineError extends Error {
   constructor() {
     super('Offline (the Go offline button is on)');

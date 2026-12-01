@@ -33,6 +33,9 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-025 | `appSupport.test.ts` ("failures say what actually went wrong") and `nearbyTrails.test.ts` ("when OpenStreetMap is busy"), both shown to fail with the bug reintroduced |
 | BUG-026 | `mobile/test/integration/hikeTracking.test.ts` ("…ending ON the trail"), shown to fail before the fix (target was 36 m from the trail) |
 | BUG-027 | `mobile/test/integration/hikeTracking.test.ts` ("check the saved forecast", different-day case), shown to fail before the fix |
+| BUG-028 | `mobile/test/integration/tripPlannerDialog.test.ts` ("vague spoken requests get a follow-up"), shown to fail before the fix |
+| BUG-029 | `mobile/test/integration/appSupport.test.ts` ("pressing Plan it while the mic is still finishing"), plus a browser check with a late-result microphone stand-in |
+| BUG-030 | `mobile/test/integration/appSupport.test.ts` ("only real photos count as saved"), plus a browser check with rate-limited photo downloads |
 
 ## Review log
 
@@ -48,6 +51,39 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-030 — error pages were counted as "photos saved on this device"
+
+- **Severity:** Medium (the "ready to hike" check could be wrong).
+- **Where:** `toDataUri` in `app/App.tsx`.
+- **What happened:** photo downloads weren't checked, so a Wikimedia "too many
+  requests" page (HTTP 429) or a blocked request was saved as a photo. The
+  checklist said "16 of 16 reference photos saved" while the previews were blank.
+- **Fix:** `fetchImage` (`mobile/src/core/appSupport.ts`) only accepts a
+  successful, non-empty image; failures now show "Almost ready" with Retry.
+- **How it was caught:** browser screenshot during the BUG-028/029 work.
+
+### BUG-029 — the mic could refill the box after "Plan it", so the request looked ignored
+
+- **Severity:** Medium (reported by the project lead: "it took what I spoke and didn't act on it").
+- **Where:** `listen()` in `app/App.tsx`.
+- **What happened:** browsers deliver the final transcript a moment after you
+  stop talking. Pressing **Plan it** in that moment sent the request and
+  cleared the box, then the late result put the words back, and with the
+  reply landing elsewhere on the page it looked like nothing happened.
+- **Fix:** a `Dictation` session (`appSupport.ts`) that ignores results after
+  the request is sent; the mic is stopped on submit; progress ("Looking up…")
+  and any failure are now answered in the conversation, and it always replies.
+
+### BUG-028 — vague spoken requests were looked up as trail names ("go hiking")
+
+- **Severity:** Medium (reported by the project lead).
+- **Where:** `extractName` in `mobile/src/core/tripRequest.ts`; `parseDiscovery` in `trailDiscovery.ts`.
+- **What happened:** "I'd like to go hiking this Saturday" became an
+  OpenStreetMap search for a trail called "go hiking", and "a hike near
+  Boston" a search for "go": slow, usually not found, and no follow-up question.
+- **Fix:** names made only of activity words are ignored (so OffGrid asks
+  which trail), and "near <town>" starts a nearby search.
 
 ### BUG-027 — sunset warning fired for a hike on a different day than the forecast
 

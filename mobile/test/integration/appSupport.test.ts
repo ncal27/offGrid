@@ -1,4 +1,4 @@
-import { ApiError, describeFailure, installNetworkGuard, joinDictation, OfflineError, readinessFor } from '../../src/core';
+import { ApiError, describeFailure, Dictation, fetchImage, installNetworkGuard, joinDictation, OfflineError, readinessFor } from '../../src/core';
 
 /**
  * Use case: the app's small behaviours behave: dictation adds to what you've
@@ -14,6 +14,19 @@ describe('Use case: speaking in pieces builds one request', () => {
     expect(joinDictation('plan Blue Hills', 'plan Blue Hills for Saturday')).toBe('plan Blue Hills for Saturday');
     expect(joinDictation('', 'hello')).toBe('hello');
     expect(joinDictation('hello ', '  ')).toBe('hello');
+  });
+});
+
+describe('Use case: pressing "Plan it" while the mic is still finishing (Ironhide: BUG-029)', () => {
+  it("ignores speech that arrives after the request was sent, so the box doesn't refill and look ignored", () => {
+    const d = new Dictation();
+    d.start('');
+    expect(d.result("I'd like to go hiking")).toBe("I'd like to go hiking");
+    d.stop(); // "Plan it" pressed: request sent, box cleared
+    expect(d.result("I'd like to go hiking this Saturday")).toBeNull(); // the browser's late final result
+    expect(d.active).toBe(false);
+    d.start('near Needham'); // speaking again later still adds to the box (BUG-023)
+    expect(d.result('this weekend')).toBe('near Needham this weekend');
   });
 });
 
@@ -106,5 +119,22 @@ describe('Use case: "you\'re ready to hike" only when everything is really on th
       expect.stringMatching(/needs reference photos/),
       expect.stringMatching(/\(1 reported hazard\)/),
     ]);
+  });
+});
+
+describe('Use case: only real photos count as "saved on this device" (Ironhide: BUG-030)', () => {
+  const respond = (status: number, type: string, body = 'x') =>
+    (async () => new Response(body, { status, headers: { 'content-type': type } })) as unknown as typeof fetch;
+
+  it('refuses error pages and non-images, so "ready to hike" is never claimed without the photos', async () => {
+    await expect(fetchImage('https://upload.wikimedia.org/a.jpg', respond(429, 'text/html', 'Too many requests'))).rejects.toThrow(/HTTP 429/);
+    await expect(fetchImage('https://upload.wikimedia.org/a.jpg', respond(200, 'text/html', '<html>blocked</html>'))).rejects.toThrow(/not an image/);
+    await expect(fetchImage('https://upload.wikimedia.org/a.jpg', respond(200, 'image/jpeg', ''))).rejects.toThrow(/empty/);
+  });
+
+  it('accepts a real image', async () => {
+    const blob = await fetchImage('https://upload.wikimedia.org/a.jpg', respond(200, 'image/jpeg', 'JPEGDATA'));
+    expect(blob.type).toBe('image/jpeg');
+    expect(blob.size).toBe(8);
   });
 });
