@@ -42,6 +42,7 @@ differs from the last release.
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
+- ROADMAP.md: "Going international": which data sources would cover Europe and Asia (OpenStreetMap, Wikimedia and Open-Meteo are already global; GeoNames, EU-DEM/SRTM elevation and official national trail data would replace the US-only parts), what in the code is US-specific, and a costed pilot plan. Not scheduled. (Team, Claude Code, 2026-12-01)
 - "Go offline" moved into the header next to SOS, labelled "demo"; the offline banner (with the blocked-requests counter) only shows while offline. (Team, Claude Code, 2026-12-01)
 - One confirmation after planning: the "Ready to hike" card (now also saying "Planned for Saturday · showing fall photos"); the separate "Your trip is planned…" box is gone. (Team, Claude Code, 2026-12-01)
 - Blue Hills: the main route is now a 3.2-mile loop from the Trailside Museum over Great Blue Hill, Eliot Tower, Wolcott and Hemenway Hills (was a 0.9-mile Skyline piece); places and photos unchanged; trail version 2, so downloaded copies show as out of date. (Team, Claude Code, 2026-11-30)

@@ -76,6 +76,80 @@ photos go through review (2 hikers or a reviewer), approved ones become new
 reference photos for everyone's next download, and any future model
 improvement is done server-side from that pool.
 
+## Going international (Europe, Asia): sources and plan
+
+Not scheduled. Written 2026-12-01 so the option is costed. **Check each
+source's licence and terms before building on it.**
+
+### Already global: works abroad as-is
+
+| Need | Source | Notes |
+| --- | --- | --- |
+| Trails, paths, places | OpenStreetMap (Overpass, Nominatim, main map API) | Same code. Coverage is excellent in Europe (marked hiking routes, `sac_scale` difficulty tags in the Alps) and good in Japan, Korea and Taiwan. It's thinner in parts of Asia. |
+| Photos | Wikimedia Commons | Same code. Strong in Europe and Japan. |
+| Weather | Open-Meteo | Global. Just switch °F/mph to °C/km/h. |
+| Marked long-distance routes (GR, E-paths, Via Alpina…) | OpenStreetMap hiking-route relations (what waymarkedtrails.org draws) | Builds on the route-relation routing the featured Fells trail already uses. |
+
+### Needs a per-region replacement
+
+| Need | US source today | Europe | Asia |
+| --- | --- | --- | --- |
+| Town / region list (`data:places`) | US Census Gazetteer | **GeoNames** (all populated places + regions, names in many languages; CC BY) | GeoNames, plus OSM `name:en` for Latin-script names |
+| Elevation (difficulty rating) | USGS 10 m (`ned10m`) via OpenTopoData | OpenTopoData **EU-DEM 25 m** (`eudem25m`) | OpenTopoData **SRTM 30 m / ASTER 30 m**. Open-Meteo's global 90 m model is a fallback. |
+| Hiking areas list | Hand-picked (White Mountains…) | Hand-picked: Alps, Dolomites, Lake District, Scottish Highlands, Snowdonia, Black Forest, Pyrenees… | Hand-picked: Japanese Alps, Mt Fuji, Bukhansan, Taroko… |
+| Emergency number | 911 | **112** (all EU, UK also 999) | Japan 110/119, Korea 112/119, Taiwan 110/119, China 110/120 |
+| Units | miles, feet, °F | km, m, °C | km, m, °C |
+
+### Official open trail data (optional, better than OSM where available)
+
+These are national datasets released openly; using them needs per-country
+work and a licence check:
+- **Switzerland:** swisstopo hiking network (geo.admin.ch open data).
+- **United Kingdom:** Ordnance Survey OS Data Hub and councils' public rights-of-way data.
+- **France:** IGN open data. GR route lines belong to the FFRandonnée, so check before using them.
+- **Norway:** Kartverket.
+- **Japan:** GSI (Geospatial Information Authority) maps.
+- **Korea:** the National Park Service open-data portal.
+- **New Zealand:** DOC tracks and huts.
+
+Not usable: AllTrails, Komoot, Outdooractive and Wikiloc have no open
+API (partner-only or paid), and their terms forbid scraping.
+
+### What it would take (rough effort)
+
+1. **Make region a setting, not code** (~1 day). Things now hard-coded to
+   the US / Massachusetts:
+   - Server search defaults: `IMPORT_BBOX` (Wellesley) and region `US-MA` in
+     `osmImportService.ts`, plus `countrycodes: 'us'` in its place lookups.
+   - The planner's default town (`DEFAULT_AREA`) and its prompts.
+   - `STATE_ORDER` in `packages/shared/src/places`.
+   - 911 in `app/hike.tsx` and the "tell a friend" text.
+   - °F / miles in `weatherService.ts` and `hikeTracker.ts`.
+2. **Per-country place lists** (~1 day per country, mostly automatic).
+   Extend `npm run data:places` to read GeoNames plus a hand-picked area
+   list. Swap the US state logic for country / region (e.g. "Zermatt,
+   Switzerland").
+3. **Elevation dataset by location** (~½ day): EU-DEM in Europe, SRTM
+   elsewhere, USGS in the US. The difficulty formula stays the same. The
+   Alps' `sac_scale` tags can push a rating up, as the length-based
+   estimate already does.
+4. **Language** (~2–4 days for one language). Names in local scripts (日本語,
+   한국어), speech recognition in that language (`lang` setting), and
+   translated app text. English-only with local place names is a cheaper
+   first step: GeoNames and OSM carry English names for most places.
+5. **Featured trails per country** (~½ day each): `npm run data:featured`
+   already works anywhere OpenStreetMap does. Just add entries.
+6. **Privacy:** EU users' locations fall under GDPR. OffGrid keeps GPS on
+   the phone, but uploaded hazards/photos carry positions: add a privacy
+   notice and data deletion before an EU launch.
+
+**Suggested pilot:** one English-friendly, well-mapped country first:
+**Switzerland** (best open trail data, `sac_scale` everywhere, swisstopo) or
+the **UK** (English, OS open data, Lake District / Snowdonia). About a week:
+steps 1–3 and 5 for that country, English only. Then Japan as the first
+Asian country (excellent OSM coverage, GSI data), which also brings in
+step 4.
+
 ## Decisions made
 
 | Date | Decision | Why |
