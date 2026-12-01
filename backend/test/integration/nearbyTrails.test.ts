@@ -68,6 +68,24 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     }
   });
 
+  it("doesn't list street sidewalks as hiking places (Ironhide: BUG-032)", async () => {
+    _setOverpassFetcherForTests(async () => ({
+      elements: [
+        ...ELEMENTS,
+        way('Highland Avenue', line(42.283, -71.24, 2), { highway: 'footway' }),
+        way('Needham Street', line(42.284, -71.235, 1.5), { highway: 'footway', footway: 'sidewalk' }),
+        way('Great Plain Ave', line(42.285, -71.236, 1.2), { highway: 'cycleway' }),
+        way('Fire Road', line(42.286, -71.238, 1.0), { highway: 'track' }), // a real trail called "Road": kept
+      ],
+    }));
+    const names = (await nearby({ near: 'Needham, MA' })).body.results.map((t: { name: string }) => t.name);
+    expect(names).not.toContain('Highland Avenue');
+    expect(names).not.toContain('Needham Street');
+    expect(names).not.toContain('Great Plain Ave');
+    expect(names).toContain('Fire Road');
+    expect(names).toContain('Town Forest Loop');
+  });
+
   it('rates the long rocky mountain-hiking trail hardest and the short lake path easiest', async () => {
     const res = await nearby({ near: 'Needham, MA' });
     const byName = Object.fromEntries(res.body.results.map((t: { name: string; difficulty: string }) => [t.name, t.difficulty]));

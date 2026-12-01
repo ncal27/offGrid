@@ -1,6 +1,6 @@
 import { isSafeText, isValidLatLng, LatLng, NearbyTrail, TrailDifficulty } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
-import { runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
+import { isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
 
 /**
@@ -68,7 +68,7 @@ export function trailsFromOverpass(response: { elements?: unknown }, centre: Lat
   const byName = new Map<string, { pieces: LatLng[][]; tags: Record<string, string>[] }>();
   for (const w of (response.elements as Way[]).slice(0, MAX_ELEMENTS)) {
     const name = w?.tags?.name;
-    if (w?.type !== 'way' || !isSafeText(name, 100) || !Array.isArray(w.geometry)) continue;
+    if (w?.type !== 'way' || !isSafeText(name, 100) || !Array.isArray(w.geometry) || isSidewalk(w.tags)) continue;
     const pts = w.geometry.map((g) => ({ lat: Number(g?.lat), lng: Number(g?.lon) })).filter((p) => isValidLatLng(p));
     if (pts.length < 2) continue;
     const entry = byName.get(name.trim()) ?? { pieces: [], tags: [] };
@@ -152,7 +152,7 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
   const liveRadius = Math.round(Math.min(radiusMiles, MAX_LIVE_RADIUS_MILES) * METERS_PER_MILE);
   const featured = featuredNearby(centre, radiusMeters);
   const query =
-    `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["name"]` +
+    `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["footway"!="sidewalk"]["name"]` +
     `(around:${liveRadius},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;
   let response: { elements?: unknown };
   try {

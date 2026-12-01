@@ -30,6 +30,7 @@ import { difficultyFromElevation, hikingMinutes, isSafeText, LandmarkPhoto, LatL
 import { stitchWays } from '../src/services/osmImportService';
 import { geosearchParams, photosFromCommons } from '../src/services/trailPhotoService';
 import { haversineDistanceMeters } from '../src/geo';
+import { OsmElement, PathGraph } from '../src/services/pathNetwork';
 
 const UA = 'OffGrid-student-project/1.0 (class demo)';
 const OUT_DIR = join(__dirname, '..', 'src', 'data', 'featured');
@@ -176,127 +177,7 @@ function simplify(points: LatLng[], max: number): LatLng[] {
 }
 const slug = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// ---- routing on the path network -----------------------------------------------------------
-
-type OsmElement = { type: string; id: number; lat?: number; lon?: number; nodes?: number[]; members?: { type: string; ref: number }[]; tags?: Record<string, string> };
-const FOOT = new Set(['path', 'footway', 'track', 'bridleway', 'steps', 'pedestrian']);
-/** Quiet roads, only to connect a parking lot to the trails: walking them costs 3x. */
-const ROAD = new Set(['service', 'residential', 'unclassified', 'living_street']);
-
-class PathGraph {
-  nodes = new Map<number, LatLng>();
-  adj = new Map<number, { to: number; way: number; len: number; prefer: boolean; road: boolean }[]>();
-  ways = new Map<number, OsmElement>();
-
-  constructor(elements: OsmElement[], prefer: (w: OsmElement) => boolean) {
-    for (const e of elements) if (e.type === 'node' && e.lat !== undefined) this.nodes.set(e.id, { lat: e.lat, lng: e.lon! });
-    for (const w of elements) {
-      const t = w.tags ?? {};
-      const road = ROAD.has(t.highway ?? '');
-      if (w.type !== 'way' || !(FOOT.has(t.highway ?? '') || road) || /^(private|no)$/.test(t.access ?? '') || !w.nodes) continue;
-      if (!road) this.ways.set(w.id, w); // roads are never listed as side trails
-      const pref = prefer(w);
-      for (let i = 1; i < w.nodes.length; i++) {
-        const a = w.nodes[i - 1], b = w.nodes[i];
-        const pa = this.nodes.get(a), pb = this.nodes.get(b);
-        if (!pa || !pb) continue;
-        const len = haversineDistanceMeters(pa, pb);
-        for (const [x, y] of [[a, b], [b, a]]) {
-          if (!this.adj.has(x)) this.adj.set(x, []);
-          this.adj.get(x)!.push({ to: y, way: w.id, len, prefer: pref, road });
-        }
-      }
-    }
-  }
-
-  /** Nodes of the largest connected piece of the network (a lone footpath by a building doesn't count). */
-  private main: Set<number> | null = null;
-  private mainNetwork(): Set<number> {
-    if (this.main) return this.main;
-    const seen = new Set<number>();
-    let best = new Set<number>();
-    for (const start of this.adj.keys()) {
-      if (seen.has(start)) continue;
-      const comp = new Set<number>([start]);
-      const stack = [start];
-      seen.add(start);
-      while (stack.length) {
-        for (const e of this.adj.get(stack.pop()!) ?? []) {
-          if (!seen.has(e.to)) {
-            seen.add(e.to);
-            comp.add(e.to);
-            stack.push(e.to);
-          }
-        }
-      }
-      if (comp.size > best.size) best = comp;
-    }
-    return (this.main = best);
-  }
-
-  nearest(p: LatLng): { id: number; d: number } {
-    let best = { id: -1, d: Infinity };
-    for (const id of this.mainNetwork()) {
-      const d = haversineDistanceMeters(p, this.nodes.get(id)!);
-      if (d < best.d) best = { id, d };
-    }
-    return best;
-  }
-
-  /** Dijkstra. Preferred paths cost less; edges already walked cost more (so loops don't double back). */
-  route(from: number, to: number, used: Set<string>): number[] {
-    const dist = new Map<number, number>([[from, 0]]);
-    const prev = new Map<number, number>();
-    const heap: [number, number][] = [[0, from]];
-    const push = (item: [number, number]) => {
-      heap.push(item);
-      let i = heap.length - 1;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (heap[p][0] <= heap[i][0]) break;
-        [heap[p], heap[i]] = [heap[i], heap[p]];
-        i = p;
-      }
-    };
-    const pop = (): [number, number] => {
-      const top = heap[0];
-      const last = heap.pop()!;
-      if (heap.length) {
-        heap[0] = last;
-        let i = 0;
-        for (;;) {
-          const l = 2 * i + 1, r = l + 1;
-          let m = i;
-          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-          if (m === i) break;
-          [heap[m], heap[i]] = [heap[i], heap[m]];
-          i = m;
-        }
-      }
-      return top;
-    };
-    while (heap.length) {
-      const [d, u] = pop();
-      if (u === to) break;
-      if (d > (dist.get(u) ?? Infinity)) continue;
-      for (const e of this.adj.get(u) ?? []) {
-        const key = u < e.to ? `${u}-${e.to}` : `${e.to}-${u}`;
-        const cost = e.len * (e.prefer ? 0.45 : e.road ? 3 : 1) * (used.has(key) ? 4 : 1);
-        const nd = d + cost;
-        if (nd < (dist.get(e.to) ?? Infinity)) {
-          dist.set(e.to, nd);
-          prev.set(e.to, u);
-          push([nd, e.to]);
-        }
-      }
-    }
-    if (!dist.has(to)) throw new Error('no path between two places (are they in the downloaded area?)');
-    const path = [to];
-    while (path[0] !== from) path.unshift(prev.get(path[0])!);
-    return path;
-  }
-}
+// Routing on the path network lives in src/services/pathNetwork.ts (shared with live park imports).
 
 // ---- elevation ---------------------------------------------------------------------------------
 

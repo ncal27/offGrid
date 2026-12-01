@@ -1,5 +1,6 @@
 import { isSafeText, isValidLatLng, LatLng, Trail, Waypoint } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
+import { parkLoop, PathGraph, OsmElement } from './pathNetwork';
 
 /**
  * Imports a hiking trail from OpenStreetMap by name, for the live class demo
@@ -34,7 +35,10 @@ const GEOCODER_URL = process.env.OFFGRID_GEOCODER_URL ?? 'https://nominatim.open
 export const OVERPASS_URLS = process.env.OFFGRID_OVERPASS_URL
   ? [process.env.OFFGRID_OVERPASS_URL]
   : [
-      'https://overpass-api.de/api/interpreter',
+      'https://overpass-api.de/api/interpreter', // main (two machines behind it, below)
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter', // VK Maps' public mirror: large and usually quick
+      'https://lz4.overpass-api.de/api/interpreter', // the main server's machines, asked directly
+      'https://z.overpass-api.de/api/interpreter',
       'https://overpass.kumi.systems/api/interpreter',
       'https://overpass.private.coffee/api/interpreter',
     ];
@@ -236,10 +240,21 @@ export function sanitizeTrailQuery(raw: unknown): string | null {
 }
 
 /** Only [A-Za-z0-9 .'&-] get this far; "." is the one regex special character among them. */
+/**
+ * A street's sidewalk, not a hiking trail: tagged footway=sidewalk, or a
+ * footway/cycleway named like a street ("Highland Avenue"). Tracks called
+ * "... Road" in a reservation are real trails and are kept (BUG-032).
+ */
+const STREET_NAME = /\b(street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|parkway|pkwy|place|pl|court|ct|highway|hwy|route|turnpike|square|sq|circle|terrace)\.?$/i;
+export function isSidewalk(tags: Record<string, string> = {}): boolean {
+  if (tags.footway === 'sidewalk' || tags.footway === 'crossing') return true;
+  return /^(footway|cycleway|pedestrian)$/.test(tags.highway ?? '') && STREET_NAME.test((tags.name ?? '').trim());
+}
+
 export function buildOverpassQuery(name: string, area: BBox = IMPORT_BBOX): string {
   const pattern = name.replace(/\./g, '\\\\.');
   const { south, west, north, east } = area;
-  return `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|cycleway)$"]["name"~"${pattern}",i](${south},${west},${north},${east});out geom;`;
+  return `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|cycleway)$"]["footway"!="sidewalk"]["name"~"${pattern}",i](${south},${west},${north},${east});out geom;`;
 }
 
 const inArea = (p: LatLng, area: BBox) =>
@@ -325,7 +340,7 @@ export function trailFromOverpass(
   const byName = new Map<string, LatLng[][]>();
   for (const w of ways) {
     const name = w.tags?.name;
-    if (!isSafeText(name, 100) || !Array.isArray(w.geometry)) continue;
+    if (!isSafeText(name, 100) || !Array.isArray(w.geometry) || isSidewalk(w.tags)) continue;
     const pts = w.geometry
       .map((g) => ({ lat: Number(g?.lat), lng: Number(g?.lon) }))
       .filter((p) => isValidLatLng(p) && inArea(p, area));
@@ -404,14 +419,174 @@ export async function importTrailByName(rawQuery: unknown, rawNear?: unknown): P
     const st = /, ?([A-Za-z]{2})$/.exec(near)?.[1];
     region = st ? `US-${st.toUpperCase()}` : 'US';
   }
-  let response: { elements?: unknown };
-  try {
-    response = await fetcher(buildOverpassQuery(query, area));
-  } catch (e) {
-    return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
+  // Two routes to an answer, so a busy trail-search server can't stall the demo:
+  //  1. the trail search (Overpass): a path by that name, stitched from all its pieces;
+  //  2. the park route (place search + main map service): a loop through a park by that name.
+  // The park route starts if the search hasn't answered within PARK_HEDGE_MS; once it
+  // has a loop, the search gets PARK_GRACE_MS more to answer (its named path is preferred).
+  type Search = { ok: true; trail: Trail | null } | { ok: false; error: unknown };
+  const search: Promise<Search> = fetcher(buildOverpassQuery(query, area)).then(
+    (r) => ({ ok: true, trail: trailFromOverpass(query, r ?? {}, area, region) }),
+    (e) => ({ ok: false, error: e }),
+  );
+  let parkStarted: Promise<Trail | null> | null = null;
+  const park = () =>
+    (parkStarted ??= importParkByName(query, area, region).catch((e) => {
+      console.warn(`[OpenStreetMap] park lookup: ${upstreamDetail(e)}`);
+      return null;
+    }));
+  const wait = (ms: number) => new Promise<'waited'>((r) => setTimeout(() => r('waited'), ms));
+
+  const early = await Promise.race([search, wait(parkHedgeMs)]);
+  if (early !== 'waited' && early.ok && early.trail) return { ok: true, trail: early.trail };
+  if (early === 'waited') {
+    const first = await Promise.race([search, park()]);
+    if (first && 'ok' in first) {
+      if (first.ok && first.trail) return { ok: true, trail: first.trail };
+    } else if (first) {
+      const late = await Promise.race([search, wait(parkGraceMs)]);
+      if (late !== 'waited' && late.ok && late.trail) return { ok: true, trail: late.trail };
+      return { ok: true, trail: first };
+    }
   }
-  const trail = trailFromOverpass(query, response ?? {}, area, region);
-  return trail ? { ok: true, trail } : { ok: false, reason: 'not_found' };
+  const viaPark = await park();
+  if (viaPark) return { ok: true, trail: viaPark };
+  const result = await search;
+  return result.ok ? { ok: false, reason: 'not_found' } : { ok: false, reason: 'upstream_error', detail: upstreamDetail(result.error) };
+}
+
+/** Start the park route if the trail search hasn't answered in this long… */
+const PARK_HEDGE_MS = 3_000;
+/** …and once a park loop is ready, give the search this much longer to answer. */
+const PARK_GRACE_MS = 5_000;
+let parkHedgeMs = PARK_HEDGE_MS;
+let parkGraceMs = PARK_GRACE_MS;
+/** Test-only: shorter waits. null restores the defaults. */
+export function _setParkTimingForTests(hedge: number | null, grace: number | null): void {
+  parkHedgeMs = hedge ?? PARK_HEDGE_MS;
+  parkGraceMs = grace ?? PARK_GRACE_MS;
+}
+
+// ---- Parks by name, without the trail-search servers ----------------------------------------
+
+/**
+ * OpenStreetMap's place search (Nominatim) for parks/reservations by name
+ * inside the search area. It's quick and separate from the busy Overpass
+ * trail-search servers.
+ */
+export type PlaceFinder = (query: string, area: BBox) => Promise<unknown>;
+const defaultPlaceFinder: PlaceFinder = async (query, area) => {
+  const params = new URLSearchParams({
+    q: query, format: 'jsonv2', limit: '5', countrycodes: 'us', bounded: '1',
+    viewbox: `${area.west},${area.north},${area.east},${area.south}`,
+  });
+  const res = await fetch(`${GEOCODER_URL}?${params}`, { headers: { 'User-Agent': 'OffGrid-student-project/1.0' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!res.ok) throw new UpstreamError(`${hostOf(GEOCODER_URL)}: HTTP ${res.status}`);
+  return res.json();
+};
+let placeFinder: PlaceFinder = defaultPlaceFinder;
+/** Test-only: replace the place search with canned answers. */
+export function _setPlaceFinderForTests(f: PlaceFinder | null): void {
+  placeFinder = f ?? defaultPlaceFinder;
+}
+
+/** OpenStreetMap's main map service: every path and place inside a small box ("west,south,east,north"). */
+export const OSM_MAP_URL = process.env.OFFGRID_OSM_MAP_URL ?? 'https://api.openstreetmap.org/api/0.6/map.json';
+export type MapFetcher = (bbox: string) => Promise<{ elements?: unknown }>;
+const defaultMapFetcher: MapFetcher = async (bbox) => {
+  const res = await fetch(`${OSM_MAP_URL}?bbox=${bbox}`, { headers: { 'User-Agent': 'OffGrid-student-project/1.0' }, signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS) });
+  if (!res.ok) throw new UpstreamError(`${hostOf(OSM_MAP_URL)}: HTTP ${res.status}${res.status === 400 ? ' (area too big)' : ''}`);
+  return (await res.json()) as { elements?: unknown };
+};
+let mapFetcher: MapFetcher = defaultMapFetcher;
+/** Test-only: replace the map service with canned data. */
+export function _setMapFetcherForTests(f: MapFetcher | null): void {
+  mapFetcher = f ?? defaultMapFetcher;
+}
+
+const PARK_LIKE = /^(leisure:(nature_reserve|park|recreation_ground)|boundary:(protected_area|national_park)|natural:(wood|heath|ridge)|landuse:(forest|conservation|recreation_ground)|highway:(path|footway|track|bridleway)|route:hiking)$/;
+/** Biggest park box we'll fetch (the map service refuses big, dense areas). */
+const MAX_PARK_SPAN = 0.05;
+
+/**
+ * Finds a park or reservation by name and builds a walking loop through its
+ * paths: from the parking lot (or the park's middle) out to the far side and
+ * back a different way, with named viewpoints and peaks as places.
+ */
+export async function importParkByName(query: string, area: BBox, region: string): Promise<Trail | null> {
+  if (placeFinder === defaultPlaceFinder && process.env.OFFGRID_PARK_LOOKUP === 'off') return null;
+  const found = await placeFinder(query, area);
+  if (!Array.isArray(found)) return null;
+  const word = (query.toLowerCase().match(/[a-z]{4,}/g) ?? [query.toLowerCase()])[0];
+  const hit = found.find((r) => r && PARK_LIKE.test(`${r.category}:${r.type}`) && isSafeText(r.name, 100) && String(r.name).toLowerCase().includes(word));
+  if (!hit) return null;
+  const [south, north, west, east] = (hit.boundingbox ?? []).map(Number);
+  if (![south, north, west, east].every(Number.isFinite) || north <= south || east <= west) return null;
+  // Keep the box small enough for the map service (it refuses >50,000 points).
+  const mid = { lat: (south + north) / 2, lng: (west + east) / 2 };
+  const half = { lat: Math.min((north - south) / 2 + 0.002, MAX_PARK_SPAN / 2), lng: Math.min((east - west) / 2 + 0.002, MAX_PARK_SPAN / 2) };
+  const box = { south: mid.lat - half.lat, north: mid.lat + half.lat, west: mid.lng - half.lng, east: mid.lng + half.lng };
+  const data = await mapFetcher([box.west, box.south, box.east, box.north].map((v) => v.toFixed(5)).join(','));
+  const elements = (Array.isArray(data?.elements) ? data.elements : []).slice(0, 200_000) as OsmElement[];
+
+  const graph = new PathGraph(elements, () => false);
+  const inPark = (p: LatLng) => p.lat >= south - 0.001 && p.lat <= north + 0.001 && p.lng >= west - 0.001 && p.lng <= east + 0.001;
+  const nodes = new Map<number, LatLng>();
+  for (const e of elements) if (e.type === 'node' && typeof e.lat === 'number' && typeof e.lon === 'number') nodes.set(e.id, { lat: e.lat, lng: e.lon });
+  const centre = (e: OsmElement): LatLng | null => {
+    if (e.type === 'node') return nodes.get(e.id) ?? null;
+    const pts = (e.nodes ?? []).map((n) => nodes.get(n)).filter((p): p is LatLng => !!p);
+    return pts.length ? { lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng: pts.reduce((a, p) => a + p.lng, 0) / pts.length } : null;
+  };
+  // Start at the parking lot nearest the park, if there is one.
+  const lots = elements.filter((e) => e.tags?.amenity === 'parking').map(centre).filter((p): p is LatLng => !!p && inPark(p));
+  const start = lots.sort((a, b) => haversineDistanceMeters(a, mid) - haversineDistanceMeters(b, mid))[0] ?? mid;
+  const ids = parkLoop(graph, start, inPark);
+  if (!ids || ids.length < 3) return null;
+
+  const routeLine = simplify(ids.map((id) => graph.nodes.get(id)!), MAX_ROUTE_POINTS);
+  const distance = Math.round(pathLength(routeLine));
+  const name = String(hit.name).trim();
+  const id = `osm-park-${slug(name)}`;
+  const along = (p: LatLng) => {
+    let best = { d: Infinity, at: 0 };
+    let acc = 0;
+    routeLine.forEach((q, i) => {
+      if (i) acc += haversineDistanceMeters(routeLine[i - 1], q);
+      const d = haversineDistanceMeters(p, q);
+      if (d < best.d) best = { d, at: acc };
+    });
+    return best;
+  };
+  // Named viewpoints, peaks, towers and ponds near the loop become places.
+  const sights = elements
+    .filter((e) => isSafeText(e.tags?.name, 80) && /^(peak|viewpoint|tower|water|waterfall|attraction|ruins)$/.test(e.tags?.natural ?? e.tags?.tourism ?? e.tags?.man_made ?? e.tags?.historic ?? ''))
+    .map((e) => ({ e, at: centre(e) }))
+    .filter((x): x is { e: OsmElement; at: LatLng } => !!x.at && along(x.at).d < 150)
+    .slice(0, 6);
+  const waypoints: Waypoint[] = [
+    { id: `${id}-trailhead`, trailId: id, name: `${name} trailhead`, kind: 'trailhead' as Waypoint['kind'], location: routeLine[0], distanceFromStartMeters: 0 },
+    ...sights.map(({ e, at }, i) => ({
+      id: `${id}-p${i + 1}`,
+      trailId: id,
+      name: String(e.tags!.name),
+      kind: (e.tags?.natural === 'peak' ? 'summit' : e.tags?.tourism === 'viewpoint' || e.tags?.man_made === 'tower' ? 'viewpoint' : 'landmark') as Waypoint['kind'],
+      location: at,
+      distanceFromStartMeters: Math.round(along(at).at),
+    })),
+  ].sort((a, b) => a.distanceFromStartMeters - b.distanceFromStartMeters);
+  return {
+    id,
+    name,
+    region,
+    distanceMeters: distance,
+    elevationGainMeters: 0,
+    dataSource: 'openstreetmap',
+    routeLine,
+    waypoints,
+    elevationProfile: [],
+    version: 1,
+  };
 }
 
 /** Shared with osmNearbyService: the (test-replaceable) geocoder and Overpass calls. */

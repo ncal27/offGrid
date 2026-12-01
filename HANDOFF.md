@@ -91,6 +91,10 @@ distinctive landmarks (towers, signs, views); a generic patch of woods will
 come back as low confidence, which is the honest answer.
 
 Tips: run `npm run osm:check` on the demo laptop and network beforehand.
+Parks and reservations by name ("Rocky Ledges", "Centennial Reservation",
+"Hale Reservation") import even when the trail-search servers are busy:
+they go through OpenStreetMap's place lookup and main map instead, which
+are reliable. So in the demo, ask the class for *parks*, not just trails.
 Searches you've done in the last 30 minutes are remembered, so doing the
 demo's searches once just before class makes them instant. Test the trail names you expect beforehand (OpenStreetMap names vary,
 e.g. "Brook Path" vs "Fuller Brook Path"). If a name isn't found, try a
@@ -298,10 +302,9 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
 - `npm audit` in `app/` shows 3 moderate advisories in Expo's build tooling
   (a `minimatch` denial-of-service issue), not in code shipped to phones.
   The fix needs a breaking Expo upgrade; revisit at the next Expo SDK.
-- The Claude cloud session can reach OpenStreetMap's town lookup (Nominatim)
-  but not its trail search servers (Overpass), and Wikimedia rate-limits it,
-  which is why task 1 is listed for a laptop. A normal laptop connection has
-  none of these limits.
+- Live OpenStreetMap was verified from the Claude session on 2026-12-01
+  (VK Maps mirror, place lookup, main map); `overpass-api.de` itself is
+  blocked there, and Wikimedia rate-limits it, so photo counts can be low.
 - Trail photos come from Wikimedia Commons: only photos people uploaded with
   a location near the trail. Popular spots get several; quiet town paths may
   get none ("no photos found nearby"). Photos are matched by location only,

@@ -37,6 +37,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-029 | `mobile/test/integration/appSupport.test.ts` ("pressing Plan it while the mic is still finishing"), plus a browser check with a late-result microphone stand-in |
 | BUG-030 | `mobile/test/integration/appSupport.test.ts` ("only real photos count as saved"), plus a browser check with rate-limited photo downloads |
 | BUG-031 | `backend/test/integration/overpassTimeouts.test.ts` ("waits longer than the query's own server-side time limit"), shown to fail with the old 15 s limit; plus hedging and cache tests |
+| BUG-032 | `backend/test/integration/nearbyTrails.test.ts` ("doesn't list street sidewalks"), shown to fail before the fix |
 
 ## Review log
 
@@ -52,6 +53,16 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-032 — street sidewalks were listed as "hiking places"
+
+- **Severity:** Low (embarrassing in a live demo).
+- **Where:** `trailsFromOverpass` (nearby search) and `trailFromOverpass` (import).
+- **What happened:** the first real live nearby search (Needham) listed
+  "Highland Avenue" and "Needham Street": sidewalks mapped as named footpaths.
+- **Fix:** `isSidewalk` skips footway=sidewalk and footpaths/cycleways named
+  like streets; the queries also exclude sidewalks. Trails called "… Road"
+  (fire roads, tracks) are kept.
 
 ### BUG-031 — every OpenStreetMap trail search "timed out" on busy days
 
