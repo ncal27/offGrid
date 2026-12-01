@@ -21,7 +21,8 @@
     "test:scripts": "node --test scripts/changes.test.mjs scripts/appBuildConfig.test.mjs",
     "preview": "node scripts/preview.mjs",
     "data:blue-hills": "cd backend && npx ts-node scripts/buildBlueHills.ts",
-    "data:featured": "cd backend && npx ts-node scripts/buildFeaturedTrails.ts"
+    "data:featured": "cd backend && npx ts-node scripts/buildFeaturedTrails.ts",
+    "osm:check": "node scripts/osmCheck.mjs"
   },
   "license": "UNLICENSED",
   "engines": {

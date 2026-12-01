@@ -36,6 +36,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-028 | `mobile/test/integration/tripPlannerDialog.test.ts` ("vague spoken requests get a follow-up"), shown to fail before the fix |
 | BUG-029 | `mobile/test/integration/appSupport.test.ts` ("pressing Plan it while the mic is still finishing"), plus a browser check with a late-result microphone stand-in |
 | BUG-030 | `mobile/test/integration/appSupport.test.ts` ("only real photos count as saved"), plus a browser check with rate-limited photo downloads |
+| BUG-031 | `backend/test/integration/overpassTimeouts.test.ts` ("waits longer than the query's own server-side time limit"), shown to fail with the old 15 s limit; plus hedging and cache tests |
 
 ## Review log
 
@@ -51,6 +52,20 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-031 — every OpenStreetMap trail search "timed out" on busy days
+
+- **Severity:** High for the demo (reported by the project lead: all three
+  servers "timed out" in the terminal).
+- **Where:** `makeOverpassFetcher` in `backend/src/services/osmImportService.ts`.
+- **What happened:** OffGrid waited 15 s per server, but its own query allows
+  the server 25 s ([timeout:25]); busy public servers often take 15–30 s, so
+  OffGrid gave up on each just before it answered, one after another (~45 s
+  of waiting for nothing).
+- **Fix:** wait 30 s; if a server hasn't answered in 4 s also ask the next
+  mirror and use the first answer (a failure hands over immediately);
+  remember answers for 30 minutes. `npm run osm:check` shows whether this
+  network can reach the servers and how fast they are right now.
 
 ### BUG-030 — error pages were counted as "photos saved on this device"
 

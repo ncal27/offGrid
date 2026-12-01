@@ -38,7 +38,18 @@ export const OVERPASS_URLS = process.env.OFFGRID_OVERPASS_URL
       'https://overpass.kumi.systems/api/interpreter',
       'https://overpass.private.coffee/api/interpreter',
     ];
+/** Town lookups (Nominatim) are quick. */
 const REQUEST_TIMEOUT_MS = 15_000;
+/**
+ * Trail searches (Overpass) can queue and run for a while on busy days. Must be
+ * longer than the query's own server-side limit ([timeout:25]): at 15 s OffGrid
+ * gave up on every server just before it answered (BUG-031).
+ */
+export const OVERPASS_TIMEOUT_MS = 30_000;
+/** If a server hasn't answered after this long, also ask the next mirror; first answer wins. */
+export const OVERPASS_HEDGE_MS = 4_000;
+/** Answers are remembered this long, so repeating a search (e.g. in the demo) is instant. */
+export const OVERPASS_CACHE_MS = 30 * 60_000;
 const MAX_ELEMENTS = 2_000;
 const MAX_ROUTE_POINTS = 400;
 const JOIN_TOLERANCE_METERS = 15;
@@ -68,30 +79,90 @@ const why = (e: unknown) => {
   return err?.cause?.code ?? err?.message ?? 'failed';
 };
 
-/** Tries each Overpass server in turn; throws UpstreamError listing every failure. */
-export function makeOverpassFetcher(urls: string[], fetchImpl: typeof fetch = fetch, timeoutMs = REQUEST_TIMEOUT_MS): OverpassFetcher {
+/**
+ * Asks the Overpass servers for an answer: the main one first; if it hasn't
+ * answered within `hedgeMs` (or fails), the next mirror too, and so on. The
+ * first good answer wins and the other requests are cancelled. Each request
+ * may take up to `timeoutMs`. If none answers, throws UpstreamError listing
+ * every server and why, in order.
+ */
+export function makeOverpassFetcher(
+  urls: string[],
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = OVERPASS_TIMEOUT_MS,
+  hedgeMs = OVERPASS_HEDGE_MS,
+): OverpassFetcher {
+  return (query) =>
+    new Promise((resolve, reject) => {
+      const failures: string[] = new Array(urls.length);
+      const controllers: AbortController[] = [];
+      let next = 0;
+      let pending = 0;
+      let done = false;
+      let hedge: ReturnType<typeof setTimeout> | undefined;
+      const giveUpIfAllFailed = () => {
+        if (done || pending > 0 || next < urls.length) return;
+        done = true;
+        reject(new UpstreamError(failures.filter(Boolean).join('; ')));
+      };
+      const launch = () => {
+        if (done || next >= urls.length) return;
+        const i = next++;
+        pending++;
+        const ctrl = new AbortController();
+        controllers.push(ctrl);
+        const timer = setTimeout(() => ctrl.abort(Object.assign(new Error('timed out'), { name: 'TimeoutError' })), timeoutMs);
+        clearTimeout(hedge);
+        hedge = setTimeout(launch, hedgeMs); // still waiting: ask the next mirror as well
+        (async () => {
+          try {
+            const res = await fetchImpl(urls[i], {
+              method: 'POST',
+              body: new URLSearchParams({ data: query }),
+              headers: { 'User-Agent': 'OffGrid-student-project/1.0' },
+              signal: ctrl.signal,
+            });
+            if (!res.ok) {
+              throw Object.assign(new Error(`HTTP ${res.status}${res.status === 429 ? ' (busy)' : res.status >= 500 ? ' (server error)' : ''}`), { http: true });
+            }
+            const body = (await res.json()) as { elements?: unknown };
+            if (done) return;
+            done = true;
+            clearTimeout(hedge);
+            controllers.forEach((c) => c !== ctrl && c.abort());
+            resolve(body);
+          } catch (e) {
+            if (done) return;
+            failures[i] = `${hostOf(urls[i])}: ${(e as { http?: boolean }).http ? (e as Error).message : why(e)}`;
+            console.warn(`[OpenStreetMap] ${failures[i]}`);
+            launch(); // this one failed: try the next mirror right away
+          } finally {
+            clearTimeout(timer);
+            pending--;
+            if (!done && next >= urls.length && pending === 0) clearTimeout(hedge);
+            giveUpIfAllFailed();
+          }
+        })();
+      };
+      launch();
+    });
+}
+
+/** Remembers answers for `ttlMs` (keeps the most recent 50 queries). */
+export function withCache(inner: OverpassFetcher, ttlMs = OVERPASS_CACHE_MS): OverpassFetcher {
+  const cache = new Map<string, { at: number; body: { elements?: unknown } }>();
   return async (query) => {
-    const failures: string[] = [];
-    for (const url of urls) {
-      try {
-        const res = await fetchImpl(url, {
-          method: 'POST',
-          body: new URLSearchParams({ data: query }),
-          headers: { 'User-Agent': 'OffGrid-student-project/1.0' },
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (res.ok) return (await res.json()) as { elements?: unknown };
-        failures.push(`${hostOf(url)}: HTTP ${res.status}${res.status === 429 ? ' (busy)' : res.status >= 500 ? ' (server error)' : ''}`);
-      } catch (e) {
-        failures.push(`${hostOf(url)}: ${why(e)}`);
-      }
-      console.warn(`[OpenStreetMap] ${failures[failures.length - 1]}`);
-    }
-    throw new UpstreamError(failures.join('; '));
+    const hit = cache.get(query);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.body;
+    const body = await inner(query);
+    cache.delete(query);
+    cache.set(query, { at: Date.now(), body });
+    if (cache.size > 50) cache.delete(cache.keys().next().value as string);
+    return body;
   };
 }
 
-const defaultFetcher: OverpassFetcher = makeOverpassFetcher(OVERPASS_URLS);
+const defaultFetcher: OverpassFetcher = withCache(makeOverpassFetcher(OVERPASS_URLS));
 let fetcher: OverpassFetcher = defaultFetcher;
 
 /** Test-only: replace the network call with canned Overpass responses. */

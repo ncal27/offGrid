@@ -90,7 +90,9 @@ asking the app to place it from the others: 10 of 11 right (the miss was
 distinctive landmarks (towers, signs, views); a generic patch of woods will
 come back as low confidence, which is the honest answer.
 
-Tips: test the trail names you expect beforehand (OpenStreetMap names vary,
+Tips: run `npm run osm:check` on the demo laptop and network beforehand.
+Searches you've done in the last 30 minutes are remembered, so doing the
+demo's searches once just before class makes them instant. Test the trail names you expect beforehand (OpenStreetMap names vary,
 e.g. "Brook Path" vs "Fuller Brook Path"). If a name isn't found, try a
 shorter part of it. The real OpenStreetMap import has only been tested
 against sample data in the Claude session (it can't reach OpenStreetMap), so
@@ -221,10 +223,14 @@ Pick one, put your name on it in the team chat, branch, and open a PR.
 ## Known issues and limits
 
 - "Couldn't reach OpenStreetMap": OpenStreetMap's free servers are often
-  busy. OffGrid now tries the main server and two mirrors, and the message
-  says which failed and why (also printed in the `npm run preview`
-  terminal as `[OpenStreetMap] …`). That message is never offline mode;
-  offline mode only changes with the Go offline / Back online button.
+  busy. OffGrid waits up to 30 s, asks a mirror in parallel if the main
+  server is slow, and remembers answers for 30 minutes; the message says
+  which failed and why (also printed in the `npm run preview` terminal as
+  `[OpenStreetMap] …`). Run **`npm run osm:check`** to see whether your
+  network can reach them and how fast they are right now (campus/guest
+  Wi-Fi sometimes blocks them: try a phone hotspot). The featured trails
+  never need them. That message is never offline mode; offline mode only
+  changes with the Go offline / Back online button.
 
 - Nearby-trail **difficulty is an estimate** from length and OpenStreetMap's
   own difficulty tags; there's no elevation data yet. Adding elevation
