@@ -22,7 +22,8 @@
     "preview": "node scripts/preview.mjs",
     "data:blue-hills": "cd backend && npx ts-node scripts/buildBlueHills.ts",
     "data:featured": "cd backend && npx ts-node scripts/buildFeaturedTrails.ts",
-    "osm:check": "node scripts/osmCheck.mjs"
+    "osm:check": "node scripts/osmCheck.mjs",
+    "data:places": "node scripts/buildPlaces.mjs"
   },
   "license": "UNLICENSED",
   "engines": {

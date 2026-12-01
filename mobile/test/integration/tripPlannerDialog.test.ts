@@ -129,3 +129,12 @@ describe('Use case: naming a new place, even while a list is showing (Ironhide: 
     expect(respond(choosing, 'number 3', TRAILS, NOW)).toMatchObject({ type: 'pick', trail: { name: 'Blue Hills: Great Blue Hill & Skyline Trail' } });
   });
 });
+
+describe('Use case: a trail name and a known town in one sentence', () => {
+  it('searches for that trail near that town', () => {
+    expect(respond(IDLE, 'hike Rocky Ledges in Wellesley on Saturday', TRAILS, NOW)).toMatchObject({ type: 'search', name: 'Rocky Ledges', near: 'Wellesley, MA' });
+  });
+  it('and "hikes in the White Mountains" is a request for trails there', () => {
+    expect(respond(IDLE, 'hikes in the White Mountains this weekend', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'White Mountains, NH', radiusMiles: 25 });
+  });
+});

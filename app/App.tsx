@@ -824,18 +824,24 @@ export default function App() {
     const photos = p.landmarkPhotos.filter(isWebImage);
     const saved: Record<string, string> = {};
     const embeddings: ReferenceEmbedding[] = [];
-    for (const photo of photos) {
-      try {
-        const data = photoData[photo.id] ?? (await toDataUri(assetUrl(photo.thumbnailUrl ?? photo.uri)));
-        saved[photo.id] = data;
-        if (/^data:image\/jpe?g/i.test(data)) {
-          embeddings.push({ placeId: photo.waypointId, photoId: photo.id, embedding: fingerprint(decodeJpeg(data)) });
+    // Four downloads at a time (much faster than one by one, still gentle on Wikimedia).
+    let next = 0;
+    const worker = async () => {
+      while (next < photos.length) {
+        const photo = photos[next++];
+        try {
+          const data = photoData[photo.id] ?? (await toDataUri(assetUrl(photo.thumbnailUrl ?? photo.uri)));
+          saved[photo.id] = data;
+          if (/^data:image\/jpe?g/i.test(data)) {
+            embeddings.push({ placeId: photo.waypointId, photoId: photo.id, embedding: fingerprint(decodeJpeg(data)) });
+          }
+        } catch {
+          // One photo failing (e.g. rate-limited) shouldn't stop the rest.
         }
-      } catch {
-        // One photo failing (e.g. rate-limited) shouldn't stop the rest.
+        setStatus(`Saving photos for offline use… ${Object.keys(saved).length}/${photos.length}`);
       }
-      setStatus(`Saving photos for offline use… ${Object.keys(saved).length}/${photos.length}`);
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, photos.length) }, worker));
     setPhotoData((prev) => ({ ...prev, ...saved }));
     setRefEmbeddings((prev) => ({ ...prev, [p.trailId]: embeddings }));
     const report: DownloadReport = {
@@ -1078,7 +1084,8 @@ export default function App() {
       const t = await api<TrailSummary & { photos?: number }>(offline, 'POST', '/trails/import', { query });
       setQuery('');
       const pics = t.photos ? `, ${t.photos} photo${t.photos === 1 ? '' : 's'}` : ', no photos found nearby';
-      setStatus(`Added "${t.name}" from OpenStreetMap (${(t.distanceMeters / 1609).toFixed(1)} mi${pics}).`);
+      const rated = t.difficulty ? `, ${t.difficulty} (+${Math.round(t.elevationGainMeters * 3.28084)} ft)` : '';
+      setStatus(`Added "${t.name}" from OpenStreetMap (${(t.distanceMeters / 1609).toFixed(1)} mi${rated}${pics}).`);
       await loadTrails();
     });
 
@@ -1464,9 +1471,11 @@ export default function App() {
                   </Text>
                   <Text style={styles.meta}>
                     {(t.distanceMeters / 1609).toFixed(1)} mi
-                    {t.elevationGainMeters ? ` · +${t.elevationGainMeters} m` : ''} · {t.region}
+                    {t.elevationGainMeters ? ` · +${Math.round(t.elevationGainMeters * 3.28084)} ft` : ''}
+                    {t.estimatedMinutes ? ` · ~${formatMinutes(t.estimatedMinutes)}` : ''} · {t.region}
                     {t.dataSource === 'openstreetmap' ? ' · OpenStreetMap' : ''}
                   </Text>
+                  {t.difficulty && <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>{t.difficulty}</Text>}
                 </Pressable>
               ))}
             </View>

@@ -55,7 +55,7 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     const res = await nearby({ near: 'Needham, MA' });
     expect(res.status).toBe(200);
     expect(res.body.radiusMiles).toBe(5);
-    expect(overpassQueries[0]).toContain('(around:8047,42.28090,-71.23780)');
+    expect(overpassQueries[0]).toMatch(/\(around:8047,42\.28\d+,-71\.2[34]\d+\)/); // Needham, MA (OffGrid's own town list)
     const names = res.body.results.map((t: { name: string }) => t.name);
     expect(names).toEqual(expect.arrayContaining(['Noanet Peak Trail', 'Town Forest Loop', 'Rosemary Lake Path']));
     expect(names).not.toContain('Tiny Connector');
@@ -76,6 +76,8 @@ describe('Use case: hiking places near a town, with distance, time and difficult
         way('Needham Street', line(42.284, -71.235, 1.5), { highway: 'footway', footway: 'sidewalk' }),
         way('Great Plain Ave', line(42.285, -71.236, 1.2), { highway: 'cycleway' }),
         way('Fire Road', line(42.286, -71.238, 1.0), { highway: 'track' }), // a real trail called "Road": kept
+        way('Trail', line(42.287, -71.239, 1.0)), // no real name: says nothing
+        way('Loop Path', line(42.288, -71.239, 1.0)),
       ],
     }));
     const names = (await nearby({ near: 'Needham, MA' })).body.results.map((t: { name: string }) => t.name);
@@ -83,7 +85,23 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     expect(names).not.toContain('Needham Street');
     expect(names).not.toContain('Great Plain Ave');
     expect(names).toContain('Fire Road');
+    expect(names).not.toContain('Trail');
+    expect(names).not.toContain('Loop Path');
     expect(names).toContain('Town Forest Loop');
+  });
+
+  it('places New England / New York towns and hiking areas itself: no lookup, misspellings fixed', async () => {
+    let lookups = 0;
+    _setGeocoderForTests(async () => (lookups++, []));
+    const res = await nearby({ near: 'Worchester' }); // as speech-to-text spells it
+    expect(res.status).toBe(200);
+    expect(lookups).toBe(0);
+    expect(res.body.near).toBe('Worcester, MA');
+    expect(overpassQueries[0]).toMatch(/around:8047,42\.2\d+,-71\.8\d+/); // Worcester, not somewhere else
+    const area = await nearby({ near: 'White Mountains, NH', radiusMiles: 25 });
+    expect(area.status).toBe(200);
+    expect(overpassQueries[1]).toMatch(/,44\.\d+,-71\.\d+\)/);
+    expect(lookups).toBe(0);
   });
 
   it('rates the long rocky mountain-hiking trail hardest and the short lake path easiest', async () => {

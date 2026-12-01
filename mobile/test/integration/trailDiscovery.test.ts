@@ -1,5 +1,5 @@
 import { NearbyTrail } from '@offgrid/shared';
-import { describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, PlannerAction, respond, showResults, sortTrails } from '../../src/core';
+import { describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, parsePlace, PlannerAction, respond, showResults, sortTrails } from '../../src/core';
 
 /**
  * Use case: "I'm looking for a hiking place near Needham." OffGrid lists the
@@ -134,5 +134,24 @@ describe('Use case: "a medium trail under 5 miles near the Worcester area"', () 
     const none = showResults({ type: 'discover', near: 'Worcester, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'hard', maxMiles: 2 } }, list);
     expect(none.message).toMatch(/^I didn't find any hard trails under 2 miles within 10 miles of Worcester, MA\. Here are all 4 I found/);
     expect(none.state.results).toHaveLength(4);
+  });
+});
+
+describe('Use case: OffGrid knows New England and New York towns and hiking areas', () => {
+  it('fixes speech misspellings and adds the right state', () => {
+    expect(parsePlace('Worchester')).toBe('Worcester, MA');
+    expect(parsePlace('concord new hampshire')).toBe('Concord, NH');
+    expect(parsePlace('Stowe')).toBe('Stowe, VT'); // not "Stowe, MA"
+    expect(parsePlace('north conway')).toBe('North Conway, NH');
+    expect(parsePlace('Lake Placid')).toBe('Lake Placid, NY');
+    expect(parsePlace('Bar Harbour')).toBe('Bar Harbor, ME');
+    expect(parsePlace('Denver, Colorado')).toBe('Denver, CO'); // outside the list: kept as said
+  });
+
+  it('understands hiking areas, each with a sensible search radius', () => {
+    expect(parseDiscovery('hikes in the White Mountains')).toMatchObject({ near: 'White Mountains, NH', radiusMiles: 25 });
+    expect(parseDiscovery('easy trails near the Berkshires')).toMatchObject({ near: 'Berkshires, MA', radiusMiles: 25, filter: { difficulty: 'easy' } });
+    expect(parseDiscovery('hard hikes in the Catskills within 10 miles')).toMatchObject({ near: 'Catskills, NY', radiusMiles: 10 });
+    expect(parseDiscovery('trails around the Gunks')).toMatchObject({ near: 'Shawangunks, NY' });
   });
 });

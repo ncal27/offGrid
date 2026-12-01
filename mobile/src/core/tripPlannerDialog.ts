@@ -1,4 +1,4 @@
-import { NearbyTrail, Season } from '@offgrid/shared';
+import { NearbyTrail, resolvePlace, Season } from '@offgrid/shared';
 import { KnownTrail, parseTripRequest } from './tripRequest';
 import { applyFilter, describeFilter, describeResults, parseChoice, parseDiscovery, parseSort, SortKey, sortTrails, TrailFilter } from './trailDiscovery';
 
@@ -89,6 +89,9 @@ export function parsePlace(text: string): string | null {
   }
   const town = t.replace(/[,]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!/^[A-Za-z][A-Za-z .'-]{1,39}$/.test(town)) return null;
+  // New England / New York towns and hiking areas OffGrid knows: right spelling and state.
+  const known = resolvePlace(state ? `${town} ${state}` : town);
+  if (known) return known.label;
   return `${titleCase(town)}, ${state ?? 'MA'}`;
 }
 
@@ -191,6 +194,10 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
 
   if (state.step === 'idle' && !req.trailId) {
     const disc = parseDiscovery(text);
+    // "hike Rocky Ledges in Wellesley": a trail name plus a known town is that trail, searched near that town.
+    if (disc?.implicit && disc.near && req.searchName && !resolvePlace(req.searchName)) {
+      return { type: 'search', name: req.searchName, near: disc.near, when: whenOf(req), asked: 0 };
+    }
     if (disc) {
       const when = whenOf(req);
       if (disc.near) return { type: 'discover', near: disc.near, radiusMiles: disc.radiusMiles, sort: disc.sort, when, filter: disc.filter };

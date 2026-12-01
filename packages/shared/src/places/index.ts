@@ -1,0 +1,144 @@
+/**
+ * OffGrid's own knowledge of places in New England and New York: every
+ * town, city and village (US Census Bureau) and well-known hiking areas
+ * ("the White Mountains", "the Berkshires", "the Catskills"). Built by
+ * `npm run data:places` (scripts/buildPlaces.mjs).
+ *
+ * Lets the planner understand where someone means without a server, fix
+ * small misspellings from speech ("Worchester"), and add the right state.
+ */
+import data from './northeast.json';
+
+export type PlaceKind = 'town' | 'area';
+export interface KnownPlace {
+  name: string;
+  /** Two-letter state, e.g. "MA". */
+  state: string;
+  lat: number;
+  lng: number;
+  kind: PlaceKind;
+  /** For areas: how far around it to search (miles). */
+  radiusMiles?: number;
+  /** "Worcester, MA" / "White Mountains, NH": how OffGrid says it back. */
+  label: string;
+}
+
+export const STATE_NAMES: Record<string, string> = {
+  massachusetts: 'MA', mass: 'MA', ma: 'MA',
+  'new hampshire': 'NH', nh: 'NH',
+  vermont: 'VT', vt: 'VT',
+  maine: 'ME', me: 'ME',
+  connecticut: 'CT', conn: 'CT', ct: 'CT',
+  'rhode island': 'RI', ri: 'RI',
+  'new york': 'NY', ny: 'NY', 'new york state': 'NY',
+};
+/** When a town name exists in several states and none was said. */
+const STATE_ORDER = ['MA', 'NH', 'VT', 'ME', 'RI', 'CT', 'NY'];
+/** Where the better-known one isn't first in STATE_ORDER. */
+const PREFERRED: Record<string, string> = { portland: 'ME', manchester: 'NH' };
+
+/** Lower case, no accents or punctuation, "Mt."→"mount", "St."→"saint", "Ft."→"fort", no leading "the". */
+export function normalizePlace(s: string): string {
+  return (s ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\bmt\b/g, 'mount')
+    .replace(/\bst\b/g, 'saint')
+    .replace(/\bft\b/g, 'fort')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^the /, '');
+}
+
+type Row = [string, string, number, number];
+const towns = new Map<string, KnownPlace[]>();
+for (const [name, state, lat, lng] of (data as unknown as { towns: Row[] }).towns) {
+  const key = normalizePlace(name);
+  const list = towns.get(key) ?? [];
+  list.push({ name, state, lat, lng, kind: 'town', label: `${name}, ${state}` });
+  towns.set(key, list);
+}
+const areas = new Map<string, KnownPlace>();
+for (const a of (data as { areas: { name: string; aliases: string[]; state: string; lat: number; lng: number; radiusMiles: number }[] }).areas) {
+  const place: KnownPlace = { name: a.name, state: a.state, lat: a.lat, lng: a.lng, kind: 'area', radiusMiles: a.radiusMiles, label: `${a.name}, ${a.state}` };
+  for (const alias of [a.name, ...a.aliases]) areas.set(normalizePlace(alias), place);
+  // "White Mountains area", "Berkshires region" are the same place.
+}
+
+/** Splits a trailing state off: "Concord New Hampshire" -> ["concord", "NH"]. */
+function splitState(norm: string): [string, string | null] {
+  for (const [name, abbr] of Object.entries(STATE_NAMES).sort((a, b) => b[0].length - a[0].length)) {
+    if (norm.endsWith(` ${name}`)) return [norm.slice(0, -name.length - 1).trim(), abbr];
+  }
+  return [norm, null];
+}
+
+function pick(list: KnownPlace[], state: string | null, key: string): KnownPlace | null {
+  if (state) return list.find((p) => p.state === state) ?? null;
+  const preferred = PREFERRED[key];
+  return (
+    (preferred && list.find((p) => p.state === preferred)) ||
+    [...list].sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state))[0] ||
+    null
+  );
+}
+
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * The town or hiking area meant by `text` ("Worcester", "concord new
+ * hampshire", "the Berkshires area", "Worchester MA"), or null. Exact names
+ * first, then hiking areas, then a one-letter slip (two for long names).
+ */
+export function resolvePlace(text: string): KnownPlace | null {
+  let norm = normalizePlace(text);
+  if (!norm || norm.length > 60) return null;
+  const [base, state] = splitState(norm);
+  norm = base.replace(/ (area|region|vicinity|surroundings)$/, '').trim();
+  if (!norm) return null;
+
+  const exact = towns.get(norm);
+  const area = areas.get(norm);
+  // A hiking area wins over a same-named town only when no state was given ("Acadia" the park).
+  if (area && (!state || area.state === state) && (!exact || !state)) return area;
+  if (exact) {
+    const hit = pick(exact, state, norm);
+    if (hit) return hit;
+  }
+  if (norm.length < 5) return null;
+  // Small misspellings (speech-to-text): same first letter, one edit (two for long names).
+  const max = norm.length >= 8 ? 2 : 1;
+  let best: { list: KnownPlace[]; key: string; d: number } | null = null;
+  let tie = false;
+  for (const [key, list] of towns) {
+    if (key[0] !== norm[0]) continue;
+    const d = editDistance(norm, key, max);
+    if (d > max) continue;
+    if (!best || d < best.d) [best, tie] = [{ list, key, d }, false];
+    else if (d === best.d && key !== best.key) tie = true;
+  }
+  if (best && !tie) return pick(best.list, state, best.key);
+  for (const [key, place] of areas) {
+    if (key[0] === norm[0] && editDistance(norm, key, max) <= max && (!state || place.state === state)) return place;
+  }
+  return null;
+}
+
+export const KNOWN_PLACE_COUNTS = { towns: towns.size, areas: new Set(areas.values()).size };

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { isSafeId } from '@offgrid/shared';
-import { addImportedTrail, getTrailById, getTrailVersion, searchTrails } from '../services/trailService';
+import { addImportedTrail, getTrailById, getTrailVersion, searchTrails, toSummary, updateImportedTrail } from '../services/trailService';
+import { elevationAlong } from '../services/elevationService';
+import { difficultyFromElevation, hikingMinutes } from '@offgrid/shared';
 import { importTrailByName } from '../services/osmImportService';
 import { findNearbyTrails } from '../services/osmNearbyService';
 import { buildTripPackage } from '../services/packageService';
@@ -87,12 +89,28 @@ trailsRouter.post('/import', async (req, res, next) => {
       res.status(507).json({ error: 'too_many_imported_trails' });
       return;
     }
-    const { id, name, region, distanceMeters, elevationGainMeters, dataSource } = added.trail;
-    // Photos taken near the trail (Wikimedia Commons): a preview while planning
-    // and reference photos for "Where am I?". Never blocks the import.
-    if (getAllPhotosForTrail(id).length === 0) addOfficialPhotos(id, await findTrailPhotos(added.trail));
-    const photos = getAllPhotosForTrail(id).length;
-    res.status(added.existed ? 200 : 201).json({ id, name, region, distanceMeters, elevationGainMeters, dataSource, photos });
+    let trail = added.trail;
+    const id = trail.id;
+    // In parallel, never blocking the import:
+    //  - photos taken near the trail (Wikimedia Commons): preview + "Where am I?" references;
+    //  - its real climb (USGS elevation), so it's rated easy/moderate/hard like the featured trails.
+    const [photos, elevation] = await Promise.all([
+      getAllPhotosForTrail(id).length === 0 ? findTrailPhotos(trail) : Promise.resolve([]),
+      trail.difficulty ? Promise.resolve(null) : elevationAlong(trail.routeLine),
+    ]);
+    if (photos.length) addOfficialPhotos(id, photos);
+    if (elevation) {
+      const rating = difficultyFromElevation(trail.distanceMeters, elevation.gainMeters);
+      trail =
+        updateImportedTrail(id, {
+          elevationGainMeters: elevation.gainMeters,
+          elevationProfile: elevation.profile,
+          difficulty: rating.difficulty,
+          difficultyScore: rating.score,
+          estimatedMinutes: hikingMinutes(trail.distanceMeters, elevation.gainMeters),
+        }) ?? trail;
+    }
+    res.status(added.existed ? 200 : 201).json({ ...toSummary(trail), photos: getAllPhotosForTrail(id).length });
   } catch (err) {
     next(err);
   }

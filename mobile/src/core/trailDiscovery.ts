@@ -1,4 +1,4 @@
-import { NearbyTrail } from '@offgrid/shared';
+import { NearbyTrail, resolvePlace } from '@offgrid/shared';
 import { parsePlace } from './tripPlannerDialog';
 
 /**
@@ -28,6 +28,8 @@ export interface DiscoveryRequest {
   sort: SortKey;
   /** Only when the hiker asked for one ("medium", "under 5 miles"). */
   filter?: TrailFilter;
+  /** Recognised only because "in/around X" is a known town or area (no "near", "find", …). */
+  implicit?: boolean;
 }
 
 const NUM = '(\\d+(?:\\.\\d+)?)\\s*(mi|miles?|km|kilometers?)\\b';
@@ -88,12 +90,17 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   // "a hike near Boston" counts too: an explicit "near"/"close to" a place (not just "in"),
   // because a named trail is matched before this is ever asked (BUG-028).
   const explicitNear = /\b(near|close to|nearby)\b/i.test(t);
-  const isDiscovery = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius || explicitNear) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
-  if (!isDiscovery) return null;
+  const placeText = nearHit && !/^me\b/i.test(nearHit[1]) ? nearHit[1].split(PLACE_END)[0] : '';
+  const known = placeText ? resolvePlace(placeText) : null;
+  const asked = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius || explicitNear) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
+  // "hikes in the White Mountains": "in/around" + a town or hiking area OffGrid knows.
+  const implicit = !asked && OUTDOORS.test(t) && !!known;
+  if (!asked && !implicit) return null;
 
   // "the Worcester area": a little wider than a town's default 5 miles.
-  const wideArea = !!nearHit && /\b(area|region|vicinity|surroundings)\b/i.test(nearHit[1].split(PLACE_END)[0]);
-  let radiusMiles = wideArea ? 10 : DEFAULT_RADIUS_MILES;
+  const wideArea = !!nearHit && /\b(area|region|vicinity|surroundings)\b/i.test(placeText);
+  // A hiking area has its own size ("the White Mountains": 25 miles).
+  let radiusMiles = known?.radiusMiles ?? (wideArea ? 10 : DEFAULT_RADIUS_MILES);
   if (radius) {
     const n = Number(radius[1]);
     radiusMiles = /^k/i.test(radius[2]) ? n / 1.609344 : n;
@@ -103,7 +110,7 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   let near: string | null = null;
   if (nearHit && !/^me\b/i.test(nearHit[1])) near = parsePlace(nearHit[1].split(PLACE_END)[0]);
   const filter = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
-  return { near, radiusMiles, sort: parseSort(t) ?? 'closest', ...(filter ? { filter } : {}) };
+  return { near, radiusMiles, sort: parseSort(t) ?? 'closest', ...(filter ? { filter } : {}), ...(implicit ? { implicit } : {}) };
 }
 
 const DIFF_RANK = { easy: 0, moderate: 1, hard: 2 } as const;

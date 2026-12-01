@@ -1,4 +1,4 @@
-import { isSafeText, isValidLatLng, LatLng, NearbyTrail, TrailDifficulty } from '@offgrid/shared';
+import { isSafeText, isValidLatLng, LatLng, NearbyTrail, resolvePlace, TrailDifficulty } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
@@ -69,6 +69,7 @@ export function trailsFromOverpass(response: { elements?: unknown }, centre: Lat
   for (const w of (response.elements as Way[]).slice(0, MAX_ELEMENTS)) {
     const name = w?.tags?.name;
     if (w?.type !== 'way' || !isSafeText(name, 100) || !Array.isArray(w.geometry) || isSidewalk(w.tags)) continue;
+    if (/^(?:(?:the|trail|trails|path|paths|loop|walk|connector|spur|footpath)\s*)+$/i.test(name.trim())) continue; // "Trail": not a name
     const pts = w.geometry.map((g) => ({ lat: Number(g?.lat), lng: Number(g?.lon) })).filter((p) => isValidLatLng(p));
     if (pts.length < 2) continue;
     const entry = byName.get(name.trim()) ?? { pieces: [], tags: [] };
@@ -137,15 +138,20 @@ export type NearbyResult =
   | { ok: false; reason: 'invalid_near' | 'invalid_radius' | 'place_not_found' | 'upstream_error'; detail?: string };
 
 export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Promise<NearbyResult> {
-  const near = sanitizeNear(rawNear);
+  let near = sanitizeNear(rawNear);
   if (!near) return { ok: false, reason: 'invalid_near' };
   const radiusMiles = rawRadius === undefined || rawRadius === null ? DEFAULT_RADIUS_MILES : Number(rawRadius);
   if (!Number.isFinite(radiusMiles) || radiusMiles < 0.5 || radiusMiles > MAX_RADIUS_MILES) return { ok: false, reason: 'invalid_radius' };
-  let centre: LatLng | null;
-  try {
-    centre = centreFromGeocode(await runGeocoder(near));
-  } catch (e) {
-    return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
+  // Towns and hiking areas in New England / New York are known without a lookup.
+  const known = resolvePlace(near);
+  let centre: LatLng | null = known ? { lat: known.lat, lng: known.lng } : null;
+  if (known) near = known.label;
+  if (!centre) {
+    try {
+      centre = centreFromGeocode(await runGeocoder(near));
+    } catch (e) {
+      return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
+    }
   }
   if (!centre) return { ok: false, reason: 'place_not_found' };
   const radiusMeters = Math.round(radiusMiles * METERS_PER_MILE);

@@ -157,7 +157,7 @@ describe('Use case: add a trail the class shouts out, live from OpenStreetMap', 
       geocoded = [];
       _setGeocoderForTests(async (place) => {
         geocoded.push(place);
-        return /canton/i.test(place) ? CANTON : /massachusetts$/i.test(place) ? [{ boundingbox: ['41.2', '42.9', '-73.5', '-69.9'] }] : [];
+        return /canton/i.test(place) ? CANTON : /massachusetts$|^nebraska$/i.test(place) ? [{ boundingbox: ['41.2', '42.9', '-73.5', '-69.9'] }] : [];
       });
     });
 
@@ -169,11 +169,24 @@ describe('Use case: add a trail the class shouts out, live from OpenStreetMap', 
       });
       const res = await request(app).post('/trails/import').send({ query: 'Ponkapoag Pond', near: 'Canton, MA' });
       expect(res.status).toBe(201);
-      expect(geocoded).toEqual(['Canton, MA']);
+      expect(geocoded).toEqual([]); // a Massachusetts town OffGrid knows: no lookup needed
+      const [s, w, n, e] = /\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\);out geom/.exec(calls[0])!.slice(1).map(Number);
+      expect(s < 42.165 && n > 42.17 && w < -71.11 && e > -71.1).toBe(true); // around Canton, MA
+      expect(res.body.region).toBe('US-MA');
+    });
+
+    it('looks up towns outside New England and New York with the geocoder', async () => {
+      _setOverpassFetcherForTests(async (q) => {
+        calls.push(q);
+        return { elements: [way(9, 'Ponkapoag Pond Trail', [[42.165, -71.11], [42.168, -71.105], [42.17, -71.1]])] };
+      });
+      const res = await request(app).post('/trails/import').send({ query: 'Ponkapoag Pond', near: 'Canton, OH' });
+      expect(res.status).toBe(201);
+      expect(geocoded).toEqual(['Canton, OH']);
       const bbox = /\(([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)\);out geom/.exec(calls[0])!.slice(1).map(Number);
       expect(bbox[0]).toBeCloseTo(42.09, 2); // south, minus a ~3 km margin
       expect(bbox[3]).toBeCloseTo(-71.03, 2); // east, plus the margin
-      expect(res.body.region).toBe('US-MA');
+      expect(res.body.region).toBe('US-OH');
     });
 
     it('caps a huge area (a whole state) so the search stays small', async () => {
@@ -200,7 +213,7 @@ describe('Use case: add a trail the class shouts out, live from OpenStreetMap', 
 
     it('ignores a geocoder answer with nonsense coordinates', async () => {
       _setGeocoderForTests(async () => [{ boundingbox: ['999', '1000', 'x', '5'] }]);
-      expect((await request(app).post('/trails/import').send({ query: 'Rocky Ledges', near: 'Canton, MA' })).body.error).toBe('place_not_found');
+      expect((await request(app).post('/trails/import').send({ query: 'Rocky Ledges', near: 'Canton, OH' })).body.error).toBe('place_not_found');
     });
   });
 });

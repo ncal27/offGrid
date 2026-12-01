@@ -33,7 +33,8 @@ export function toSummary(t: Trail): TrailSummary {
     distanceMeters,
     elevationGainMeters,
     dataSource,
-    ...(featured ? { featured, town, difficulty, difficultyScore, estimatedMinutes, blurb } : {}),
+    ...(featured ? { featured, town, blurb } : {}),
+    ...(difficulty ? { difficulty, difficultyScore, estimatedMinutes } : {}),
   };
 }
 
@@ -76,6 +77,15 @@ export function addImportedTrail(trail: Trail): AddTrailResult {
   if (imported >= MAX_IMPORTED_TRAILS) return { ok: false, reason: 'too_many_trails' };
   trailsById.set(trail.id, trail);
   return { ok: true, trail, existed: false };
+}
+
+/** Adds what was learned after import (real elevation, rating) to an imported trail. */
+export function updateImportedTrail(id: string, patch: Partial<Trail>): Trail | null {
+  const t = trailsById.get(id);
+  if (!t || !id.startsWith('osm-')) return null;
+  const updated = { ...t, ...patch, id: t.id };
+  trailsById.set(id, updated);
+  return updated;
 }
 
 /** Test-only helper to reset in-memory state between test cases. */

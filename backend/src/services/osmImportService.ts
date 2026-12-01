@@ -1,4 +1,4 @@
-import { isSafeText, isValidLatLng, LatLng, Trail, Waypoint } from '@offgrid/shared';
+import { isSafeText, isValidLatLng, LatLng, resolvePlace, Trail, Waypoint } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { parkLoop, PathGraph, OsmElement, routeThrough } from './pathNetwork';
 
@@ -408,15 +408,22 @@ export async function importTrailByName(rawQuery: unknown, rawNear?: unknown): P
   if (rawNear !== undefined && rawNear !== null && rawNear !== '') {
     const near = sanitizeNear(rawNear);
     if (!near) return { ok: false, reason: 'invalid_near' };
-    let found: BBox | null;
-    try {
-      found = areaFromGeocode(await geocoder(near));
-    } catch (e) {
-      return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
+    let found: BBox | null = null;
+    const known = resolvePlace(near); // New England / New York: no lookup needed
+    if (known) {
+      const r = Math.min(MAX_SEARCH_SPAN / 2, Math.max(0.12, (known.radiusMiles ?? 0) / 69));
+      const k = Math.cos((known.lat * Math.PI) / 180);
+      found = { south: known.lat - r, north: known.lat + r, west: known.lng - r / k, east: known.lng + r / k };
+    } else {
+      try {
+        found = areaFromGeocode(await geocoder(near));
+      } catch (e) {
+        return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
+      }
     }
     if (!found) return { ok: false, reason: 'place_not_found' };
     area = found;
-    const st = /, ?([A-Za-z]{2})$/.exec(near)?.[1];
+    const st = known?.state ?? /, ?([A-Za-z]{2})$/.exec(near)?.[1];
     region = st ? `US-${st.toUpperCase()}` : 'US';
   }
   // Two routes to an answer, so a busy trail-search server can't stall the demo:
