@@ -42,7 +42,9 @@ see `AGENTS.md`.
    Middlesex Fells (hard). Ask "hiking places near Wellesley within 40 miles"
    and tap **Hardest** / **Easiest** to show the ranking. These are built in,
    so they work even if OpenStreetMap is busy.
-   Then ask the class for trails they like around Wellesley. Type each into
+   Then ask the class for trails they like around Wellesley.
+   Regions work too: "trails in Western New York", "hikes in Vermont" (results
+   show each trail's town). Type each into
    **Add a trail**. Each appears in the list with its distance.
 3. Open one: it downloads and draws the route.
 4. Tap the trail to report a hazard, then press **Demo: simulate another
@@ -79,7 +81,7 @@ see `AGENTS.md`.
    coordinates, nearest trailhead, Call 911), then **End hike** for the
    summary card. The saved forecast is on the trail card. Outdoors on a
    phone, **🥾 Start hike** does the same with real GPS.
-7. Press **Go offline** (top). The banner shows "Internet requests blocked:
+7. Press **🧪 Go offline** (header, next to SOS; marked "demo"). The banner shows "Internet requests blocked:
    N · sent: 0". For the strongest proof on a phone, also switch on airplane
    mode. Only downloaded trails are listed; the map and photos still work.
 8. **Where am I?** Take or choose a photo of a landmark: the app answers

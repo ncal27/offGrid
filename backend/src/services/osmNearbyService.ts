@@ -1,4 +1,4 @@
-import { isSafeText, isValidLatLng, LatLng, NearbyTrail, resolvePlace, TrailDifficulty } from '@offgrid/shared';
+import { isSafeText, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, TrailDifficulty } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
@@ -133,8 +133,11 @@ function withoutDuplicates(live: NearbyTrail[], featured: NearbyTrail[]): Nearby
   );
 }
 
+/** Place text that names a region rather than a town (when it isn't in OffGrid's own list). */
+const REGIONAL = /\b(western|eastern|northern|southern|central|upstate|downstate|region|county|valley|coast|shore|mountains|lakes|islands|state)\b/i;
+
 export type NearbyResult =
-  | { ok: true; near: string; radiusMiles: number; results: NearbyTrail[]; notice?: string }
+  | { ok: true; near: string; radiusMiles: number; results: NearbyTrail[]; notice?: string; vague: boolean }
   | { ok: false; reason: 'invalid_near' | 'invalid_radius' | 'place_not_found' | 'upstream_error'; detail?: string };
 
 export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Promise<NearbyResult> {
@@ -154,6 +157,13 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     }
   }
   if (!centre) return { ok: false, reason: 'place_not_found' };
+  // A big region ("Western New York"): results show each trail's town, not a distance from its middle.
+  const vague = known ? !!known.vague : REGIONAL.test(near);
+  const withTowns = (list: NearbyTrail[]) =>
+    list.map((t) => {
+      const town = nearestTown(t.center.lat, t.center.lng);
+      return town ? { ...t, town: town.label } : t;
+    });
   const radiusMeters = Math.round(radiusMiles * METERS_PER_MILE);
   const liveRadius = Math.round(Math.min(radiusMiles, MAX_LIVE_RADIUS_MILES) * METERS_PER_MILE);
   const featured = featuredNearby(centre, radiusMeters);
@@ -166,7 +176,7 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
   } catch (e) {
     // OpenStreetMap busy: OffGrid's own featured trails still answer.
     if (featured.length) {
-      return { ok: true, near, radiusMiles, results: featured, notice: `OpenStreetMap didn't answer (${upstreamDetail(e)}), so these are OffGrid's featured trails only.` };
+      return { ok: true, near, radiusMiles, vague, results: withTowns(featured), notice: `OpenStreetMap didn't answer (${upstreamDetail(e)}), so these are OffGrid's featured trails only.` };
     }
     return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
   }
@@ -175,7 +185,8 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     ok: true,
     near,
     radiusMiles,
-    results: [...featured, ...live],
+    vague,
+    results: withTowns([...featured, ...live]),
     ...(radiusMiles > MAX_LIVE_RADIUS_MILES ? { notice: `Featured trails up to ${radiusMiles} miles; other OpenStreetMap trails up to ${MAX_LIVE_RADIUS_MILES} miles.` } : {}),
   };
 }

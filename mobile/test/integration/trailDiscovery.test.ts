@@ -155,3 +155,22 @@ describe('Use case: OffGrid knows New England and New York towns and hiking area
     expect(parseDiscovery('trails around the Gunks')).toMatchObject({ near: 'Shawangunks, NY' });
   });
 });
+
+describe('Use case: "trails in Western New York" (a vague region)', () => {
+  it('understands regions and whole states, not a same-named town (Ironhide: BUG-035)', () => {
+    expect(parseDiscovery('trails in Western New York')).toMatchObject({ near: 'Western New York, NY', radiusMiles: 40, sort: 'longest' });
+    expect(parseDiscovery('easiest trails in Western New York')!.sort).toBe('easiest'); // asked: kept
+    expect(parseDiscovery('trails near Needham')!.sort).toBe('closest'); // a town: closest still makes sense
+    expect(parseDiscovery('easy hikes in central mass')).toMatchObject({ near: 'Central Massachusetts, MA', filter: { difficulty: 'easy' } });
+    expect(parseDiscovery('hikes in Vermont')).toMatchObject({ near: 'Vermont, VT', radiusMiles: 50 });
+  });
+
+  it("lists each trail's town, not a distance from the region's middle", () => {
+    const list = [{ ...trail('Niagara Gorge Trail', 3, 25, 'moderate', 1.2), town: 'Niagara Falls, NY' }];
+    const when = { date: null, when: null, season: null };
+    const shown = showResults({ type: 'discover', near: 'Western New York, NY', radiusMiles: 40, sort: 'closest', when }, list, { vague: true });
+    expect(shown.state.vague).toBe(true);
+    expect(shown.message).toMatch(/^Here is 1 trail in and around Western New York, NY\. 1, Niagara Gorge Trail \(Niagara Falls, NY\): 3(\.0)? miles/);
+    expect(showResults({ type: 'discover', near: 'Needham, MA', radiusMiles: 5, sort: 'closest', when }, list).message).toMatch(/within 5 miles of Needham, MA/);
+  });
+});

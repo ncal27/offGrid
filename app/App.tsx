@@ -767,9 +767,9 @@ export default function App() {
   const dictation = useRef(new Dictation());
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognizer = useRef<any>(null);
-  const [planReply, setPlanReply] = useState('');
   // The "Ready to hike" checklist for the most recent download (per trail).
-  const [readiness, setReadiness] = useState<{ trailId: string; report: DownloadReport; dismissed: boolean } | null>(null);
+  // (note: what the planner arranged, e.g. "Planned for Saturday · showing fall photos")
+  const [readiness, setReadiness] = useState<{ trailId: string; report: DownloadReport; dismissed: boolean; note?: string } | null>(null);
   // The planner conversation: what OffGrid last asked, and the recent back-and-forth.
   const [plannerState, setPlannerState] = useState<PlannerState>(IDLE);
   const [chat, setChat] = useState<{ who: 'you' | 'offgrid'; text: string }[]>([]);
@@ -875,12 +875,6 @@ export default function App() {
       setOpenTrailId(trailId);
     });
 
-  /** Shows the planner's final answer (text only; the app doesn't talk back). */
-  const reply = (message: string) => {
-    setPlanReply(message);
-    setStatus('');
-  };
-
   /** Adds OffGrid's side of the planner conversation (text only). */
   const say = (text: string) => {
     setChat((c) => [...c.slice(-5), { who: 'offgrid', text }]);
@@ -903,11 +897,12 @@ export default function App() {
     if (when.season) setSeason(when.season);
     setPlannerState(IDLE);
     setChat([]);
-    reply(
-      `Your trip to ${name}${when.when ? ` for ${when.when}` : ''} is planned and downloaded.` +
-        `${when.season && report.photosSaved > 0 ? ` Showing ${when.season} photos.` : ''}` +
-        ' Check the "Ready to hike" list below.',
-    );
+    setStatus('');
+    // One confirmation: the "Ready to hike" card, with what the planner arranged.
+    const note = [when.when ? `Planned for ${when.when}` : 'Planned', when.season && report.photosSaved > 0 ? `showing ${when.season} photos` : '']
+      .filter(Boolean)
+      .join(' · ');
+    setReadiness((r) => (r && r.trailId === trailId ? { ...r, note } : r));
   };
 
   /** A trail chosen from "hiking places near …": import it near that town, then plan it. */
@@ -928,7 +923,7 @@ export default function App() {
   const resort = (sort: SortKey) => {
     if (plannerState.step !== 'choosing') return;
     const st = plannerState;
-    const a = showResults({ type: 'discover', near: st.near, radiusMiles: st.radiusMiles, sort, when: st.when }, st.results);
+    const a = showResults({ type: 'discover', near: st.near, radiusMiles: st.radiusMiles, sort, when: st.when, filter: st.filter }, st.results, { vague: st.vague });
     setPlannerState(a.state);
   };
 
@@ -981,10 +976,10 @@ export default function App() {
           setStatus(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           say(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           try {
-            const found = await api<{ results: NearbyTrail[]; notice?: string }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
+            const found = await api<{ results: NearbyTrail[]; notice?: string; vague?: boolean }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
             setStatus('');
             if (found.notice) say(found.notice);
-            action = showResults(d, found.results);
+            action = showResults(d, found.results, { vague: found.vague });
           } catch (e) {
             setStatus('');
             const code = e instanceof ApiError ? e.code : '';
@@ -1214,6 +1209,17 @@ export default function App() {
         <Text style={styles.subtitle}>Plan online. Hike offline.</Text>
       </View>
       {accepted && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={offline ? 'Demo: go back online' : 'Demo: go offline'}
+          onPress={() => (offline ? goOnline() : goOffline())}
+          style={({ pressed }) => [styles.demoNetBtn, offline && styles.offlineBtnOn, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={styles.demoNetText}>{offline ? 'Back online' : '🧪 Go offline'}</Text>
+          <Text style={styles.demoNetSub}>demo</Text>
+        </Pressable>
+      )}
+      {accepted && (
         <Pressable accessibilityRole="button" accessibilityLabel="Emergency" onPress={() => setSosOpen(true)} style={styles.sosBtn}>
           <Text style={styles.sosBtnText}>🆘 SOS</Text>
         </Pressable>
@@ -1281,29 +1287,19 @@ export default function App() {
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {header}
 
-        <View style={[styles.netBar, offline && styles.netBarOffline]}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.netTitle}>{offline ? 'Offline: no internet' : 'Online'}</Text>
-            <Text style={styles.meta}>
-              {offline
-                ? `${queue.length} change${queue.length === 1 ? '' : 's'} saved on this device, waiting to sync`
-                : 'Plan and download your trail, then go offline.'}
-            </Text>
-            {offline && (
+        {offline && (
+          <View style={[styles.netBar, styles.netBarOffline]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.netTitle}>Offline (demo): no internet</Text>
+              <Text style={styles.meta}>
+                {`${queue.length} change${queue.length === 1 ? '' : 's'} saved on this device, waiting to sync`}
+              </Text>
               <Text style={styles.proof} accessibilityLabel="Blocked internet requests">
                 Internet requests blocked: {blocked} · sent: 0
               </Text>
-            )}
+            </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={offline ? 'Go back online' : 'Go offline'}
-            onPress={offline ? goOnline : goOffline}
-            style={({ pressed }) => [styles.offlineBtn, offline && styles.offlineBtnOn, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={styles.offlineBtnText}>{offline ? 'Back online' : 'Go offline'}</Text>
-          </Pressable>
-        </View>
+        )}
 
         {(offline || Object.keys(packages).length > 0) && (
           <View style={styles.keepOpen} accessibilityRole="alert">
@@ -1318,14 +1314,6 @@ export default function App() {
         {!!error && <Text style={styles.error}>{error}</Text>}
         {!!status && <Text style={styles.status}>{status}</Text>}
 
-        {!!planReply && (
-          <View style={styles.replyBox}>
-            <Text style={styles.body}>{planReply}</Text>
-            <View style={styles.row}>
-              <Button title="Dismiss" kind="secondary" onPress={() => setPlanReply('')} />
-            </View>
-          </View>
-        )}
 
         {!pkg && (
           <>
@@ -1350,7 +1338,7 @@ export default function App() {
               {plannerState.step === 'choosing' && (
                 <View style={{ gap: 8 }}>
                   <Text style={styles.label}>
-                    {plannerState.results.length} trails within {plannerState.radiusMiles} mi of {plannerState.near}
+                    {plannerState.results.length} trails {plannerState.vague ? `in and around ${plannerState.near}` : `within ${plannerState.radiusMiles} mi of ${plannerState.near}`}
                   </Text>
                   <View style={styles.wrap}>
                     {(['closest', 'longest', 'shortest', 'easiest', 'hardest', 'quickest'] as SortKey[]).map((k) => (
@@ -1369,7 +1357,10 @@ export default function App() {
                           {i + 1}. {t.name}
                         </Text>
                         <Text style={styles.meta}>
-                          {miles(t.lengthMeters)} mi · ~{formatMinutes(t.estimatedMinutes)} · {miles(t.distanceFromCenterMeters)} mi away
+                          {miles(t.lengthMeters)} mi · ~{formatMinutes(t.estimatedMinutes)} ·{' '}
+                          {plannerState.step === 'choosing' && plannerState.vague
+                            ? t.town ?? 'town unknown'
+                            : `${miles(t.distanceFromCenterMeters)} mi away`}
                         </Text>
                         <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>
                           {t.trailId ? `★ featured · ${t.difficulty}` : `${t.difficulty} (est.)`}
@@ -1490,6 +1481,7 @@ export default function App() {
                 {r.ready ? '✅ ' : '⚠️ '}
                 {r.headline}
               </Text>
+              {readiness.note ? <Text style={styles.readyNote}>{readiness.note}</Text> : null}
               {(() => {
                 // A preview of the trail: up to 4 photos, different places first,
                 // this trip's season first. Tap one for full size and credit.
@@ -1776,6 +1768,10 @@ const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   previewCell: { flex: 1, maxWidth: '25%' },
   previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },
+  demoNetBtn: { backgroundColor: '#1b3a2a', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, marginRight: 8, alignItems: 'center' },
+  demoNetText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  demoNetSub: { color: '#cfe3d6', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  readyNote: { fontSize: 14, fontWeight: '700', color: '#2e7d4f' },
   sosBtn: { backgroundColor: '#c62828', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12 },
   sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },

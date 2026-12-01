@@ -19,6 +19,8 @@ export interface KnownPlace {
   kind: PlaceKind;
   /** For areas: how far around it to search (miles). */
   radiusMiles?: number;
+  /** A big region ("Western New York", "Vermont"): distances from its middle mean nothing. */
+  vague?: boolean;
   /** "Worcester, MA" / "White Mountains, NH": how OffGrid says it back. */
   label: string;
 }
@@ -53,17 +55,21 @@ export function normalizePlace(s: string): string {
     .replace(/^the /, '');
 }
 
-type Row = [string, string, number, number];
+type Row = [string, string, number, number, number?];
 const towns = new Map<string, KnownPlace[]>();
-for (const [name, state, lat, lng] of (data as unknown as { towns: Row[] }).towns) {
+/** Villages and Census-designated places: found by name, not used to label a trail's town. */
+const minor = new Set<KnownPlace>();
+for (const [name, state, lat, lng, isMinor] of (data as unknown as { towns: Row[] }).towns) {
   const key = normalizePlace(name);
   const list = towns.get(key) ?? [];
-  list.push({ name, state, lat, lng, kind: 'town', label: `${name}, ${state}` });
+  const place: KnownPlace = { name, state, lat, lng, kind: 'town', label: `${name}, ${state}` };
+  if (isMinor) minor.add(place);
+  list.push(place);
   towns.set(key, list);
 }
 const areas = new Map<string, KnownPlace>();
-for (const a of (data as { areas: { name: string; aliases: string[]; state: string; lat: number; lng: number; radiusMiles: number }[] }).areas) {
-  const place: KnownPlace = { name: a.name, state: a.state, lat: a.lat, lng: a.lng, kind: 'area', radiusMiles: a.radiusMiles, label: `${a.name}, ${a.state}` };
+for (const a of (data as { areas: { name: string; aliases: string[]; state: string; lat: number; lng: number; radiusMiles: number; vague?: boolean }[] }).areas) {
+  const place: KnownPlace = { name: a.name, state: a.state, lat: a.lat, lng: a.lng, kind: 'area', radiusMiles: a.radiusMiles, vague: !!a.vague, label: `${a.name}, ${a.state}` };
   for (const alias of [a.name, ...a.aliases]) areas.set(normalizePlace(alias), place);
   // "White Mountains area", "Berkshires region" are the same place.
 }
@@ -110,6 +116,9 @@ function editDistance(a: string, b: string, max: number): number {
 export function resolvePlace(text: string): KnownPlace | null {
   let norm = normalizePlace(text);
   if (!norm || norm.length > 60) return null;
+  // Whole phrase first: "Western New York" is a region, not the town of Western, NY.
+  const whole = areas.get(norm.replace(/ (area|region)$/, ''));
+  if (whole) return whole;
   const [base, state] = splitState(norm);
   norm = base.replace(/ (area|region|vicinity|surroundings)$/, '').trim();
   if (!norm) return null;
@@ -139,6 +148,21 @@ export function resolvePlace(text: string): KnownPlace | null {
     if (key[0] === norm[0] && editDistance(norm, key, max) <= max && (!state || place.state === state)) return place;
   }
   return null;
+}
+
+/** The nearest town or village to a point ("Niagara Falls, NY"), if one is within ~25 km. */
+export function nearestTown(lat: number, lng: number): KnownPlace | null {
+  const k = Math.cos((lat * Math.PI) / 180);
+  let best: KnownPlace | null = null;
+  let bestD = Infinity;
+  for (const list of towns.values()) {
+    for (const t of list) {
+      if (minor.has(t)) continue;
+      const d = (t.lat - lat) ** 2 + ((t.lng - lng) * k) ** 2;
+      if (d < bestD) [best, bestD] = [t, d];
+    }
+  }
+  return best && Math.sqrt(bestD) * 111 < 25 ? best : null;
 }
 
 export const KNOWN_PLACE_COUNTS = { towns: towns.size, areas: new Set(areas.values()).size };

@@ -29,7 +29,7 @@ export type PlannerState =
   /** "Hiking places near …" without a town (e.g. "near me"): ask which town. */
   | { step: 'need_area'; radiusMiles: number; sort: SortKey; when: WhenInfo; asked: number }
   /** Showing nearby results: the hiker can re-sort or pick one. */
-  | { step: 'choosing'; near: string; radiusMiles: number; sort: SortKey; results: NearbyTrail[]; when: WhenInfo; filter?: TrailFilter };
+  | { step: 'choosing'; near: string; radiusMiles: number; sort: SortKey; results: NearbyTrail[]; when: WhenInfo; filter?: TrailFilter; vague?: boolean };
 
 export type PlannerAction =
   | { type: 'open'; trailId: string; when: WhenInfo }
@@ -138,27 +138,29 @@ function askOrGiveUp(asked: number, question: string, state: PlannerState): Plan
 export function showResults(
   discover: Extract<PlannerAction, { type: 'discover' }>,
   results: NearbyTrail[],
+  opts: { vague?: boolean } = {},
 ): Extract<PlannerAction, { type: 'show' }> {
   const f = discover.filter;
+  const vague = !!opts.vague;
   const matching = sortTrails(applyFilter(results, f), discover.sort);
-  const base = { step: 'choosing' as const, near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f };
+  const base = { step: 'choosing' as const, near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f, vague };
   if (f && matching.length === 0 && results.length > 0) {
     // Nothing matches the limits: say so, and offer everything that was found.
     const all = sortTrails(results, discover.sort);
-    const full = describeResults(all, discover.near, discover.radiusMiles, discover.sort);
-    const prefix = `Here are ${all.length} trail${all.length === 1 ? '' : 's'} within ${discover.radiusMiles} miles of ${discover.near}`;
+    const full = describeResults(all, discover.near, discover.radiusMiles, discover.sort, vague);
+    const prefix = `Here ${all.length === 1 ? 'is' : 'are'} ${all.length} trail${all.length === 1 ? '' : 's'} ${vague ? `in and around ${discover.near}` : `within ${discover.radiusMiles} miles of ${discover.near}`}`;
     return {
       type: 'show',
       message:
-        `I didn't find any ${describeFilter(f, 2)} within ${discover.radiusMiles} miles of ${discover.near}. ` +
+        `I didn't find any ${describeFilter(f, 2)} ${vague ? `in and around ${discover.near}` : `within ${discover.radiusMiles} miles of ${discover.near}`}. ` +
         `Here are all ${all.length} I found` + (full.startsWith(prefix) ? full.slice(prefix.length) : `. ${full}`),
       state: { ...base, filter: undefined, results: all },
     };
   }
-  const message = describeResults(matching, discover.near, discover.radiusMiles, discover.sort);
+  const message = describeResults(matching, discover.near, discover.radiusMiles, discover.sort, vague);
   return {
     type: 'show',
-    message: f ? message.replace(/^Here are (\d+) trails?/, (_m, n) => `Here ${n === '1' ? 'is' : 'are'} ${n} ${describeFilter(f, Number(n))}`) : message,
+    message: f ? message.replace(/^Here (?:is|are) (\d+) trails?/, (_m, n) => `Here ${n === '1' ? 'is' : 'are'} ${n} ${describeFilter(f, Number(n))}`) : message,
     state: { ...base, results: matching },
   };
 }
@@ -176,7 +178,7 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     const choice = parseChoice(text, state.results);
     if (choice !== null) return { type: 'pick', trail: state.results[choice], near: state.near, when };
     const sort = parseSort(text);
-    if (sort) return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort, when, filter: state.filter }, state.results);
+    if (sort) return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort, when, filter: state.filter }, state.results, { vague: state.vague });
     // Not about the list: treat it as a fresh request.
     return respond(IDLE, text, trails, now);
   }

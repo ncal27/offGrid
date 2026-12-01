@@ -110,7 +110,9 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   let near: string | null = null;
   if (nearHit && !/^me\b/i.test(nearHit[1])) near = parsePlace(nearHit[1].split(PLACE_END)[0]);
   const filter = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
-  return { near, radiusMiles, sort: parseSort(t) ?? 'closest', ...(filter ? { filter } : {}), ...(implicit ? { implicit } : {}) };
+  // In a big region "closest to the middle" means nothing: show real hikes (longest) first unless asked otherwise.
+  const sort = parseSort(t) ?? (known?.vague ? 'longest' : 'closest');
+  return { near, radiusMiles, sort, ...(filter ? { filter } : {}), ...(implicit ? { implicit } : {}) };
 }
 
 const DIFF_RANK = { easy: 0, moderate: 1, hard: 2 } as const;
@@ -181,16 +183,16 @@ const SORT_WORDS: Record<SortKey, string> = {
 };
 
 /** What OffGrid says about a result list (the app also shows all of them). */
-export function describeResults(list: NearbyTrail[], near: string, radiusMiles: number, sort: SortKey): string {
+export function describeResults(list: NearbyTrail[], near: string, radiusMiles: number, sort: SortKey, vague = false): string {
   if (list.length === 0) {
     return `I didn't find any named trails within ${radiusMiles} miles of ${near}. Try a bigger radius, like "within 10 miles", or another town.`;
   }
   const top = list
     .slice(0, 3)
-    .map((t, i) => `${i + 1}, ${t.name}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`)
+    .map((t, i) => `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`)
     .join('; ');
   return (
-    `Here are ${list.length} trail${list.length === 1 ? '' : 's'} within ${radiusMiles} miles of ${near}, ${SORT_WORDS[sort]}. ${top}. ` +
+    `Here ${list.length === 1 ? 'is' : 'are'} ${list.length} trail${list.length === 1 ? '' : 's'} ${vague ? `in and around ${near}` : `within ${radiusMiles} miles of ${near}`}${vague && sort === 'closest' ? '' : `, ${SORT_WORDS[sort]}`}. ${top}. ` +
     `Say "longest", "shortest", "easiest", "hardest" or "quickest" to sort, or say a name or number to plan one.`
   );
 }

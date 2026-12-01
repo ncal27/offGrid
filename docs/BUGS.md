@@ -40,6 +40,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-032 | `backend/test/integration/nearbyTrails.test.ts` ("doesn't list street sidewalks"), shown to fail before the fix |
 | BUG-033 | `mobile/test/integration/tripPlannerDialog.test.ts` ("naming a new place, even while a list is showing"), shown to fail before the fix |
 | BUG-034 | `mobile/test/integration/trailDiscovery.test.ts` ("understands the place even with 'the … area'"), shown to fail before the fix |
+| BUG-035 | `mobile/test/integration/trailDiscovery.test.ts` ("understands regions and whole states"), shown to fail before the fix (got "Western, NY") |
 
 ## Review log
 
@@ -55,6 +56,17 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-035 — "trails in Western New York" measured distances from the town of Western, NY
+
+- **Severity:** Medium (reported by the project lead: distances "from Western New York, which is a town").
+- **Where:** `resolvePlace` in `packages/shared/src/places/index.ts`.
+- **What happened:** the state was split off first ("Western" + "New York"),
+  and there is a real town called Western (Oneida County), so the search was
+  centred on it and distances were from there.
+- **Fix:** whole phrases are matched against regions first. Regions and whole
+  states are now known areas, marked vague: results show each trail's town
+  instead of a distance, and sort longest-first unless asked otherwise.
 
 ### BUG-034 — "near the Worcester area" searched for a town called "The Worcester Area"
 

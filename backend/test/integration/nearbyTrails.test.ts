@@ -78,6 +78,7 @@ describe('Use case: hiking places near a town, with distance, time and difficult
         way('Fire Road', line(42.286, -71.238, 1.0), { highway: 'track' }), // a real trail called "Road": kept
         way('Trail', line(42.287, -71.239, 1.0)), // no real name: says nothing
         way('Loop Path', line(42.288, -71.239, 1.0)),
+        way('Ohio Street Sidepath', line(42.289, -71.24, 1.0), { highway: 'cycleway' }),
       ],
     }));
     const names = (await nearby({ near: 'Needham, MA' })).body.results.map((t: { name: string }) => t.name);
@@ -87,6 +88,7 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     expect(names).toContain('Fire Road');
     expect(names).not.toContain('Trail');
     expect(names).not.toContain('Loop Path');
+    expect(names).not.toContain('Ohio Street Sidepath');
     expect(names).toContain('Town Forest Loop');
   });
 
@@ -102,6 +104,16 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     expect(area.status).toBe(200);
     expect(overpassQueries[1]).toMatch(/,44\.\d+,-71\.\d+\)/);
     expect(lookups).toBe(0);
+  });
+
+  it('for a vague region ("Western New York"), gives each trail its town instead of a distance from the middle', async () => {
+    _setOverpassFetcherForTests(async () => ({ elements: [way('Ellicott Creek Trail', line(42.99, -78.80, 3))] }));
+    const res = await nearby({ near: 'Western New York', radiusMiles: 40 });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ near: 'Western New York, NY', vague: true });
+    expect(res.body.results[0].town).toMatch(/^(Amherst|Tonawanda|Getzville|Williamsville|Eggertsville|Kenmore|Snyder|Sheridan)[^,]*, NY$/);
+    // A town search isn't vague: distances from it are real.
+    expect((await nearby({ near: 'Needham, MA' })).body.vague).toBe(false);
   });
 
   it('rates the long rocky mountain-hiking trail hardest and the short lake path easiest', async () => {

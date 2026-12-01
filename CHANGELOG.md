@@ -27,6 +27,7 @@ differs from the last release.
 ## [Unreleased]
 
 ### Added
+- Vague regions ("trails in Western New York", "hikes in Vermont", "central mass", "the Finger Lakes", "Downeast Maine"…): 31 regions and the 7 states added to the place list. Results show each trail's nearest real town ("Buffalo, NY") instead of a distance from the region's middle, and list the longest first unless another order is asked for. (Team, Claude Code, 2026-12-01)
 - OffGrid knows New England and New York: every town, city and village (3,833, from the US Census Bureau's 2023 Gazetteer) and 41 well-known hiking areas (White Mountains, Franconia Notch, the Berkshires, Cape Cod, Acadia, Baxter/Katahdin, the Adirondack High Peaks, the Catskills, the Gunks…), each with a search radius. Fixes speech misspellings ("Worchester", "Cambrige"), adds the right state (Stowe → VT, North Conway → NH; Massachusetts first when a name is in several states, unless the state is said), understands "hikes in the White Mountains" without "near", and "Rocky Ledges in Wellesley" as that trail near that town. Known places need no outside lookup. Built by `npm run data:places` into `packages/shared/src/places/`. (Team, Claude Code, 2026-12-01)
 - Live-added trails are rated from their real climb (USGS 10 m elevation via OpenTopoData) with the same easy/moderate/hard formula as the featured trails, with time estimates; shown in the list and when added (e.g. Mount Monadnock: 4.4 mi, hard, +1,788 ft). (Team, Claude Code, 2026-12-01)
 - Photos for a download are fetched four at a time instead of one by one. (Team, Claude Code, 2026-12-01)
@@ -41,9 +42,12 @@ differs from the last release.
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
+- "Go offline" moved into the header next to SOS, labelled "demo"; the offline banner (with the blocked-requests counter) only shows while offline. (Team, Claude Code, 2026-12-01)
+- One confirmation after planning: the "Ready to hike" card (now also saying "Planned for Saturday · showing fall photos"); the separate "Your trip is planned…" box is gone. (Team, Claude Code, 2026-12-01)
 - Blue Hills: the main route is now a 3.2-mile loop from the Trailside Museum over Great Blue Hill, Eliot Tower, Wolcott and Hemenway Hills (was a 0.9-mile Skyline piece); places and photos unchanged; trail version 2, so downloaded copies show as out of date. (Team, Claude Code, 2026-11-30)
 
 ### Fixed
+- BUG-035: "trails in Western New York" was centred on the town of Western, NY. Regions are now matched first. Roadside "sidepaths" are no longer listed as trails. Regression test (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-033: typing a new place while a list was showing ("Mount Washington") picked a listed trail sharing a word ("Mount"); a bare name got "which trail?". BUG-034: "near the Worcester area" looked for a town called "The Worcester Area". Regression tests (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-032: street sidewalks ("Highland Avenue", "Needham Street") were listed as hiking places; now skipped. Regression test (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-031: OpenStreetMap trail searches gave up after 15 s per server, shorter than the query's own 25 s limit, so busy servers all "timed out". Now waits 30 s, asks a mirror in parallel if the main server is slow (first answer wins), and remembers answers for 30 minutes. Regression tests (Ironhide). (Team, Claude Code, 2026-12-01)

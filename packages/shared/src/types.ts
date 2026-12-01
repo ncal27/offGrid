@@ -344,4 +344,6 @@ export interface NearbyTrail {
   trailId?: string;
   /** True when difficulty comes from real elevation data, not the length-based estimate. */
   elevationRated?: boolean;
+  /** The nearest known town ("Niagara Falls, NY"): shown instead of a distance for vague regions. */
+  town?: string;
 }

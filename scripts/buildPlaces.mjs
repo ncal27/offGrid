@@ -72,6 +72,39 @@ const AREAS = [
   { name: 'Hudson Highlands', aliases: ['breakneck ridge', 'cold spring'], q: 'Hudson Highlands State Park Preserve', radius: 8 },
   { name: 'Harriman State Park', aliases: ['harriman', 'bear mountain'], q: 'Harriman State Park, New York', radius: 10 },
   { name: 'Shawangunks', aliases: ['the gunks', 'gunks', 'minnewaska', 'mohonk'], q: 'Minnewaska State Park Preserve', radius: 10 },
+  // Regions people name ("trails in Western New York"): big and vague, so results show each trail's town.
+  { name: 'Western New York', aliases: ['wny', 'western ny'], q: 'Buffalo, New York', radius: 40 },
+  { name: 'Central New York', aliases: ['cny', 'central ny'], q: 'Syracuse, New York', radius: 40 },
+  { name: 'Finger Lakes', aliases: ['the finger lakes', 'finger lakes region'], q: 'Seneca Lake, New York', radius: 35 },
+  { name: 'Capital Region', aliases: ['capital district', 'albany area'], q: 'Albany, New York', radius: 30 },
+  { name: 'North Country', aliases: ['north country ny'], q: 'Potsdam, New York', radius: 40 },
+  { name: 'Southern Tier', aliases: [], q: 'Binghamton, New York', radius: 40 },
+  { name: 'Long Island', aliases: [], q: 'Long Island, New York', radius: 40 },
+  { name: 'Upstate New York', aliases: ['upstate', 'upstate ny'], q: 'Utica, New York', radius: 50 },
+  { name: 'Western Massachusetts', aliases: ['western mass', 'western ma', 'west mass'], q: 'Chesterfield, Massachusetts', radius: 40 },
+  { name: 'Central Massachusetts', aliases: ['central mass', 'central ma'], q: 'Worcester, Massachusetts', radius: 25 },
+  { name: 'Eastern Massachusetts', aliases: ['eastern mass', 'eastern ma'], q: 'Boston, Massachusetts', radius: 30 },
+  { name: 'Southern Vermont', aliases: ['southern vt'], q: 'Londonderry, Vermont', radius: 35 },
+  { name: 'Central Vermont', aliases: ['central vt'], q: 'Montpelier, Vermont', radius: 30 },
+  { name: 'Northern Vermont', aliases: ['northern vt'], q: 'Stowe, Vermont', radius: 35 },
+  { name: 'Seacoast', aliases: ['the seacoast', 'nh seacoast', 'seacoast region'], q: 'Portsmouth, New Hampshire', radius: 20 },
+  { name: 'Southern New Hampshire', aliases: ['southern nh'], q: 'Manchester, New Hampshire', radius: 30 },
+  { name: 'Great North Woods', aliases: ['north woods'], q: 'Pittsburg, New Hampshire', radius: 30 },
+  { name: 'Downeast Maine', aliases: ['downeast', 'down east', 'down east maine'], q: 'Machias, Maine', radius: 40 },
+  { name: 'Midcoast Maine', aliases: ['midcoast', 'mid coast', 'mid coast maine'], q: 'Camden, Maine', radius: 30 },
+  { name: 'Southern Maine', aliases: ['southern me'], q: 'Biddeford, Maine', radius: 30 },
+  { name: 'Western Maine', aliases: ['western maine mountains'], q: 'Bethel, Maine', radius: 35 },
+  { name: 'Northern Maine', aliases: ['the north maine woods', 'north maine woods'], q: 'Millinocket, Maine', radius: 50 },
+  { name: 'Quiet Corner', aliases: ['the quiet corner'], q: 'Pomfret, Connecticut', radius: 20 },
+  { name: 'Connecticut Shoreline', aliases: ['the shoreline', 'ct shoreline'], q: 'Guilford, Connecticut', radius: 25 },
+  // Whole states ("trails in Vermont"): as vague as it gets; the search reaches 50 miles from the middle.
+  { name: 'Massachusetts', aliases: ['mass'], q: 'Massachusetts', radius: 50 },
+  { name: 'New Hampshire', aliases: [], q: 'New Hampshire', radius: 50 },
+  { name: 'Vermont', aliases: [], q: 'Vermont', radius: 50 },
+  { name: 'Maine', aliases: [], q: 'Maine', radius: 50 },
+  { name: 'Connecticut', aliases: [], q: 'Connecticut', radius: 50 },
+  { name: 'Rhode Island', aliases: [], q: 'Rhode Island', radius: 30 },
+  { name: 'New York State', aliases: ['new york state'], q: 'New York State', radius: 50 },
 ];
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,7 +138,10 @@ const SUFFIX = / (town|city|village|plantation|CDP|borough|municipality|township
 const round = (v) => Math.round(Number(v) * 1e4) / 1e4;
 
 const towns = new Map(); // "name|ST" -> [name, ST, lat, lng]
-for (const [file, nameCol] of [['2023_Gaz_cousubs_national', 3], ['2023_Gaz_place_national', 3]]) {
+// [name, state, lat, lng, minor]: minor = 1 for villages and Census-designated places
+// (e.g. "North Conway", "University at Buffalo"): found by name, but not used to label
+// where a trail is ("near Conway, NH").
+for (const [file, nameCol, minor] of [['2023_Gaz_cousubs_national', 3, 0], ['2023_Gaz_place_national', 3, 1]]) {
   const rows = unzipFirst(await download(`${CENSUS}${file}.zip`, `${file}.zip`, true)).split(/\r?\n/).slice(1);
   for (const line of rows) {
     const c = line.split('\t').map((x) => x.trim());
@@ -117,7 +153,8 @@ for (const [file, nameCol] of [['2023_Gaz_cousubs_national', 3], ['2023_Gaz_plac
     const lng = round(c[c.length - 1]);
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     const key = `${name.toLowerCase()}|${c[0]}`;
-    if (!towns.has(key)) towns.set(key, [name, c[0], lat, lng]); // towns first, then villages/CDPs
+    const isCity = / city$/i.test(raw); // places-file cities are real municipalities
+    if (!towns.has(key)) towns.set(key, minor && !isCity ? [name, c[0], lat, lng, 1] : [name, c[0], lat, lng]); // towns first
   }
 }
 
@@ -132,9 +169,10 @@ for (const a of AREAS) {
     console.warn(`  not found: ${a.name} (${a.q})`);
     continue;
   }
-  const state = /, (New York|Massachusetts|New Hampshire|Vermont|Maine|Connecticut|Rhode Island),/.exec(hit.display_name)?.[1];
+  const state = /(?:^|, )(New York|Massachusetts|New Hampshire|Vermont|Maine|Connecticut|Rhode Island)(?:,|$)/.exec(hit.display_name)?.[1];
   const ST = { 'New York': 'NY', Massachusetts: 'MA', 'New Hampshire': 'NH', Vermont: 'VT', Maine: 'ME', Connecticut: 'CT', 'Rhode Island': 'RI' }[state] ?? '';
-  areas.push({ name: a.name, aliases: a.aliases, state: ST, lat: round(hit.lat), lng: round(hit.lon), radiusMiles: a.radius });
+  // Big areas are "vague": a distance from their middle means nothing, so results show each trail's town.
+  areas.push({ name: a.name, aliases: a.aliases, state: ST, lat: round(hit.lat), lng: round(hit.lon), radiusMiles: a.radius, vague: a.radius >= 15 });
 }
 
 mkdirSync(dirname(OUT), { recursive: true });
@@ -144,7 +182,7 @@ writeFileSync(
   JSON.stringify({
     generatedAt: new Date().toISOString(),
     sources: ['US Census Bureau 2023 Gazetteer files (public domain)', 'Hiking areas located with OpenStreetMap Nominatim (© OpenStreetMap contributors, ODbL)'],
-    columns: ['name', 'state', 'lat', 'lng'],
+    columns: ['name', 'state', 'lat', 'lng', 'minor (1 = village/CDP)'],
     towns: list,
     areas,
   }) + '\n',

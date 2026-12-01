@@ -247,7 +247,8 @@ export function sanitizeTrailQuery(raw: unknown): string | null {
  */
 const STREET_NAME = /\b(street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|parkway|pkwy|place|pl|court|ct|highway|hwy|route|turnpike|square|sq|circle|terrace)\.?$/i;
 export function isSidewalk(tags: Record<string, string> = {}): boolean {
-  if (tags.footway === 'sidewalk' || tags.footway === 'crossing') return true;
+  if (tags.footway === 'sidewalk' || tags.footway === 'crossing' || tags.cycleway === 'sidepath') return true;
+  if (/\bside ?path\b/i.test(tags.name ?? '')) return true; // "Ohio Street Sidepath": a roadside path
   return /^(footway|cycleway|pedestrian)$/.test(tags.highway ?? '') && STREET_NAME.test((tags.name ?? '').trim());
 }
 
@@ -413,7 +414,8 @@ export async function importTrailByName(rawQuery: unknown, rawNear?: unknown): P
     if (known) {
       const r = Math.min(MAX_SEARCH_SPAN / 2, Math.max(0.12, (known.radiusMiles ?? 0) / 69));
       const k = Math.cos((known.lat * Math.PI) / 180);
-      found = { south: known.lat - r, north: known.lat + r, west: known.lng - r / k, east: known.lng + r / k };
+      const rl = Math.min(MAX_SEARCH_SPAN / 2, r / k); // the same cap east-west
+      found = { south: known.lat - r, north: known.lat + r, west: known.lng - rl, east: known.lng + rl };
     } else {
       try {
         found = areaFromGeocode(await geocoder(near));
