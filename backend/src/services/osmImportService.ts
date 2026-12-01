@@ -116,8 +116,10 @@ export function makeOverpassFetcher(
         const ctrl = new AbortController();
         controllers.push(ctrl);
         const timer = setTimeout(() => ctrl.abort(Object.assign(new Error('timed out'), { name: 'TimeoutError' })), timeoutMs);
+        timer.unref?.();
         clearTimeout(hedge);
         hedge = setTimeout(launch, hedgeMs); // still waiting: ask the next mirror as well
+        hedge.unref?.();
         (async () => {
           try {
             const res = await fetchImpl(urls[i], {
@@ -444,7 +446,8 @@ export async function importTrailByName(rawQuery: unknown, rawNear?: unknown): P
       console.warn(`[OpenStreetMap] park lookup: ${upstreamDetail(e)}`);
       return null;
     }));
-  const wait = (ms: number) => new Promise<'waited'>((r) => setTimeout(() => r('waited'), ms));
+  // unref: a backup timer that's no longer needed mustn't keep the process (or a test worker) alive.
+  const wait = (ms: number) => new Promise<'waited'>((r) => setTimeout(() => r('waited'), ms).unref?.());
 
   const early = await Promise.race([search, wait(parkHedgeMs)]);
   if (early !== 'waited' && early.ok && early.trail) return { ok: true, trail: early.trail };

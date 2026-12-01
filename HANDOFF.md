@@ -111,7 +111,7 @@ against sample data in the Claude session (it can't reach OpenStreetMap), so
 
 ## Run it
 
-You need Node 20+.
+You need Node 20+ (CI uses Node 22).
 
 ```bash
 npm install

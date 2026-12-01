@@ -42,6 +42,7 @@ differs from the last release.
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
+- CI: Node 22 (Node 20 is end-of-life) and current GitHub actions; the security audit is now its own job that also checks the app, so a new advisory shows as "Security audit" failing rather than the build; jobs have time limits and a newer push cancels an older run. Leftover backup timers in trail imports no longer keep test workers alive. (Team, Claude Code, 2026-12-01)
 - ROADMAP.md: "Going international": which data sources would cover Europe and Asia (OpenStreetMap, Wikimedia and Open-Meteo are already global; GeoNames, EU-DEM/SRTM elevation and official national trail data would replace the US-only parts), what in the code is US-specific, and a costed pilot plan. Not scheduled. (Team, Claude Code, 2026-12-01)
 - "Go offline" moved into the header next to SOS, labelled "demo"; the offline banner (with the blocked-requests counter) only shows while offline. (Team, Claude Code, 2026-12-01)
 - One confirmation after planning: the "Ready to hike" card (now also saying "Planned for Saturday · showing fall photos"); the separate "Your trip is planned…" box is gone. (Team, Claude Code, 2026-12-01)
@@ -53,6 +54,9 @@ differs from the last release.
 - BUG-032: street sidewalks ("Highland Avenue", "Needham Street") were listed as hiking places; now skipped. Regression test (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-031: OpenStreetMap trail searches gave up after 15 s per server, shorter than the query's own 25 s limit, so busy servers all "timed out". Now waits 30 s, asks a mirror in parallel if the main server is slow (first answer wins), and remembers answers for 30 minutes. Regression tests (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-028: vague spoken requests ("go hiking this Saturday") were looked up as trail names with no reply; now OffGrid asks which trail, and "a hike near Boston" searches near Boston. BUG-029: the mic could refill the box after Plan it, so the request looked ignored; progress and failures now always appear in the conversation. BUG-030: error pages were counted as saved photos, so "ready to hike" could be wrong. Regression tests for all three (Ironhide). (Team, Claude Code, 2026-12-01)
+
+### Security
+- CI's dependency check started failing on a newly published critical advisory in `cross-spawn` (used only by the Jest test runner, nothing shipped to phones): updated 7.0.6 → 7.1.2. The app's `minimatch` override (inside Expo's build tool) moved 11.0.6 → 11.0.10 for three new advisories, instead of `npm audit fix --force`, which would have changed the Expo version days before the demo. Both audits: 0 vulnerabilities. (Team, Claude Code, 2026-12-01)
 
 ## [1.1.0] - 2026-11-30
 

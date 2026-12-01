@@ -8,20 +8,29 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    name: Typecheck, tests and app build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:scripts
-      - run: npm audit --audit-level=high
       - name: Typecheck the Expo app
         working-directory: app
         run: |
@@ -32,3 +41,20 @@ jobs:
         env:
           EXPO_OFFLINE: '1'
         run: npx expo export --platform web
+
+  # Separate job: a newly published advisory in some dependency shows up as
+  # "Security audit" failing, not as the build being broken. Still red, never hidden.
+  audit:
+    name: Security audit (dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Backend, mobile core and shared packages
+        run: npm audit --audit-level=high
+      - name: Expo app
+        working-directory: app
+        run: npm audit --audit-level=high
