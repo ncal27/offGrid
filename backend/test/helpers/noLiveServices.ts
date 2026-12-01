@@ -4,3 +4,5 @@ process.env.OFFGRID_TRAIL_PHOTOS = 'off';
 process.env.OFFGRID_WEATHER = 'off';
 process.env.OFFGRID_PARK_LOOKUP = 'off'; // park-by-name fallback: tests plug in _setPlaceFinderForTests
 process.env.OFFGRID_ELEVATION = 'off'; // live-import difficulty: tests plug in _setElevationFetcherForTests
+process.env.OFFGRID_OVERPASS_RETRY_MS = '0'; // no real waiting between retries in tests
+process.env.OFFGRID_PARK_SEARCH_GAP_MS = '0';

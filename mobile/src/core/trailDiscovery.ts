@@ -39,9 +39,9 @@ const toMiles = (n: string, unit: string) => Math.round((/^k/i.test(unit) ? Numb
 export function parseFilter(text: string): TrailFilter | undefined {
   const t = spokenNumbers(text ?? '').toLowerCase();
   const f: TrailFilter = {};
-  if (/\b(medium|moderate|intermediate|mid-level|mid level|middle)\b/.test(t)) f.difficulty = 'moderate';
-  else if (/\b(hard|difficult|challenging|strenuous|tough|advanced)\b(?!est)/.test(t) && !/\bhardest\b/.test(t)) f.difficulty = 'hard';
-  else if (/\b(easy|beginner|gentle|flat)\b/.test(t) && !/\beasiest\b/.test(t)) f.difficulty = 'easy';
+  if (/\b(medium|moderate|intermediate|mid-level|mid level|middle|(not|nothing) too (hard|easy|tough|crazy|intense)|bit of a challenge|in between)\b/.test(t)) f.difficulty = 'moderate';
+  else if (/\b(hard|difficult|challenging|strenuous|tough|advanced|steep|workout|grueling|gruelling|serious|big climb|butt[- ]kicker)\b(?!est)/.test(t) && !/\bhardest\b/.test(t)) f.difficulty = 'hard';
+  else if (/\b(easy|beginner|gentle|flat|chill|relaxed|relaxing|mellow|leisurely|casual|laid[- ]back|stroll|kid[- ]friendly|with (the |my )?kids|family)\b/.test(t) && !/\beasiest\b/.test(t)) f.difficulty = 'easy';
   const max = new RegExp(`\\b(?:under|less than|fewer than|shorter than|below|no more than|no longer than|up to|at most|max(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
   if (max) f.maxMiles = toMiles(max[1], max[2]);
   const min = new RegExp(`\\b(?:over|more than|longer than|at least|min(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
@@ -53,6 +53,7 @@ export function applyFilter(list: NearbyTrail[], f?: TrailFilter): NearbyTrail[]
   if (!f) return list;
   return list.filter(
     (t) =>
+      t.kind === 'park' || // a park's size-based guess can't be filtered on: it's rated once picked
       (!f.difficulty || t.difficulty === f.difficulty) &&
       (f.maxMiles === undefined || t.lengthMeters / 1609.344 <= f.maxMiles) &&
       (f.minMiles === undefined || t.lengthMeters / 1609.344 >= f.minMiles),
@@ -78,7 +79,7 @@ export function parseSort(text: string): SortKey | null {
   if (/\b(hardest|harder|difficult|challenging|tough|toughest|hard ones?)\b/.test(t)) return 'hardest';
   if (/\b(easiest|easier|easy|beginner|kid|family|gentle)\b/.test(t)) return 'easiest';
   if (/\b(quickest|quick|fastest|least time|short on time)\b/.test(t)) return 'quickest';
-  if (/\b(closest|nearest|close by)\b/.test(t)) return 'closest';
+  if (/\b(closest|nearest|close by|closer|nearer|too far|not so far|less far)\b/.test(t)) return 'closest';
   return null;
 }
 
@@ -116,6 +117,45 @@ function knownPlaceAtStart(text: string) {
   return null;
 }
 
+const PLACE_PREP = /^(in|near|around|to|at|by|for|from|visiting|towards?|outside|about|up|maybe|try|of)$/i;
+const NOT_PLACE_WORDS = new Set(['hope', 'union', 'liberty', 'day', 'victory', 'unity', 'friendship', 'center', 'view', 'good', 'fair', 'plain', 'harmony', 'industry', 'freedom', 'paradise', 'hiking', 'trail', 'park', 'lake', 'mount', 'west', 'east', 'north', 'south', 'summit', 'gorge', 'forest', 'beach', 'harbor', 'falls', 'island']);
+
+/**
+ * A town or hiking area OffGrid knows, anywhere in a casual sentence ("we're
+ * heading up to the White Mountains Saturday", "uh, maybe Vermont?", "North
+ * Conway"): the longest run of words that is one. Exact names only. A single
+ * word counts only when it's capitalised mid-sentence or follows "in / near /
+ * to / for…", so ordinary words that are also town names ("Hope", "Union")
+ * aren't mistaken for places.
+ */
+export function findPlaceIn(text: string): { place: NonNullable<ReturnType<typeof resolvePlace>>; words: string; before: string } | null {
+  const tokens = (text ?? '').slice(0, 300).split(/\s+/).map((w) => w.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, ''));
+  let best: { place: NonNullable<ReturnType<typeof resolvePlace>>; words: string; before: string; n: number } | null = null;
+  for (let i = 0; i < tokens.length; i++) {
+    for (let n = Math.min(5, tokens.length - i); n >= 1; n--) {
+      const window = tokens.slice(i, i + n);
+      if (window.some((w) => !w)) continue;
+      const before = (tokens[i - 1] ?? '').toLowerCase();
+      if (n === 1) {
+        const w = window[0];
+        const capitalisedMidSentence = /^[A-Z]/.test(w) && i > 0 && !/[.!?]$/.test((text.split(/\s+/)[i - 1] ?? ''));
+        // At the start of a sentence a capital means nothing, except for hiking areas ("Acadia this weekend").
+        const startsWithArea = i === 0 && resolvePlace(w, { fuzzy: false })?.kind === 'area';
+        if (NOT_PLACE_WORDS.has(w.toLowerCase()) || !(capitalisedMidSentence || startsWithArea || PLACE_PREP.test(before))) continue;
+      } else if (window.every((w) => /^(the|a|of|and|in|to)$/i.test(w))) continue;
+      const place = resolvePlace(window.join(' '), { fuzzy: false });
+      if (place && (!best || n > best.n)) best = { place, words: window.join(' '), before, n };
+      if (place) break;
+    }
+  }
+  return best ? { place: best.place, words: best.words, before: best.before } : null;
+}
+
+/** A mountain named as the goal ("climb Mount Washington"): a hike to that peak, not a search near the town. */
+export const isPeakGoal = (found: { words: string; before: string }) =>
+  /^(climb|summit|bag|hit|conquer|up|tackle)$/i.test(found.before) || // "climb Katahdin", "hit Monadnock"
+  (/^(mount|mt)\b/i.test(found.words) && !/^(near|around|by|outside|from|in)$/i.test(found.before));
+
 /** null if the text isn't a "find hiking places near …" request. */
 export function parseDiscovery(text: string): DiscoveryRequest | null {
   const t = spokenNumbers((text ?? '').slice(0, 300));
@@ -125,13 +165,17 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   // because a named trail is matched before this is ever asked (BUG-028).
   const explicitNear = /\b(near|close to|nearby)\b/i.test(t);
   const placeText = nearHit && !/^me\b/i.test(nearHit[1]) ? nearHit[1].split(PLACE_END)[0] : '';
-  const known = placeText ? resolvePlace(placeText) ?? (nearHit ? knownPlaceAtStart(nearHit[1]) : null) : null;
+  let known = placeText ? resolvePlace(placeText) ?? (nearHit ? knownPlaceAtStart(nearHit[1]) : null) : null;
+  // Casual speech: a known town or area anywhere in the sentence, with no keyword at all.
+  const spotted = known ? null : findPlaceIn(t);
+  if (spotted && !isPeakGoal(spotted)) known = spotted.place;
   const wanted = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
   // About hiking (a hiking word), or "find something / anything …" or a filter in a known place (BUG-036).
   const aboutHiking = OUTDOORS.test(t) || (!!known && (DISCOVERY.test(t) || !!wanted));
   const asked = aboutHiking && (DISCOVERY.test(t) || !!radius || explicitNear || !!wanted) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
   // "hikes in the White Mountains": "in/around" + a town or hiking area OffGrid knows.
-  const implicit = !asked && OUTDOORS.test(t) && !!known;
+  // A known town or area is enough on its own ("I'll be in Bar Harbor next week").
+  const implicit = !asked && !!known;
   if (!asked && !implicit) return null;
 
   // "the Worcester area": a little wider than a town's default 5 miles.
@@ -190,6 +234,8 @@ export function parseChoice(text: string, list: NearbyTrail[]): number | null {
     'trail', 'trails', 'path', 'loop', 'the', 'pond', 'park', 'hill', 'hills', 'brook', 'reservation', 'woods', 'mount', 'mt',
     'mountain', 'lake', 'state', 'forest', 'summit', 'peak', 'great', 'little', 'big', 'north', 'south', 'east', 'west',
     'one', 'that', 'this', 'please', 'plan', 'pick', 'want', 'like', 'and', 'skyline', 'woodlands',
+    'sounds', 'sound', 'good', 'great', 'nice', 'looks', 'cool', 'perfect', 'let', "let's", 'lets', 'take', 'choose', "i'll",
+    'ill', 'with', 'go', 'do', 'try', 'how', 'about', 'what', 'yeah', 'yes', 'sure', 'okay', 'maybe', 'think', 'thinking',
   ]);
   const said = [...words].filter((w) => w.length > 2 && !generic.has(w));
   let best: { i: number; score: number } | null = null;
@@ -227,10 +273,14 @@ export function describeResults(list: NearbyTrail[], near: string, radiusMiles: 
   }
   const top = list
     .slice(0, 3)
-    .map((t, i) => `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`)
+    .map((t, i) =>
+      t.kind === 'park'
+        ? `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: a park, I'll map a loop and rate it when you pick it`
+        : `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`,
+    )
     .join('; ');
   return (
-    `Here ${list.length === 1 ? 'is' : 'are'} ${list.length} trail${list.length === 1 ? '' : 's'} ${vague ? `in and around ${near}` : `within ${radiusMiles} miles of ${near}`}${vague && sort === 'closest' ? '' : `, ${SORT_WORDS[sort]}`}. ${top}. ` +
+    `Here ${list.length === 1 ? 'is' : 'are'} ${list.length} ${list.every((t) => t.kind === 'park') ? (list.length === 1 ? 'park' : 'parks') : list.length === 1 ? 'trail' : 'trails'} ${vague ? `in and around ${near}` : `within ${radiusMiles} miles of ${near}`}${vague && sort === 'closest' ? '' : `, ${SORT_WORDS[sort]}`}. ${top}. ` +
     `Say "longest", "shortest", "easiest", "hardest" or "quickest" to sort, or say a name or number to plan one.`
   );
 }

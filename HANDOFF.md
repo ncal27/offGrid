@@ -44,7 +44,10 @@ see `AGENTS.md`.
    so they work even if OpenStreetMap is busy.
    Then ask the class for trails they like around Wellesley.
    Regions work too: "trails in Western New York", "hikes in Vermont" (results
-   show each trail's town). Type each into
+   show each trail's town). Speak naturally: "uh, maybe the Berkshires,
+   nothing too hard", "thinking Wachusett this weekend", "too far, anything
+   closer?". If the trail search is down, it lists parks and state forests
+   instead and maps a loop through the one you pick. Type each into
    **Add a trail**. Each appears in the list with its distance.
 3. Open one: it downloads and draws the route.
 4. Tap the trail to report a hazard, then press **Demo: simulate another

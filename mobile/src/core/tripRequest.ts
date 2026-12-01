@@ -47,8 +47,8 @@ function matchKnownTrail(text: string, trails: KnownTrail[]): string | null {
 }
 
 // Where a trail name usually ends in a sentence.
-const STOP = /\b(this|next|on|tomorrow|today|tonight|in|for|please|can|could|and|with|around|at|so|then|i'm|im|i)\b|[,.?!]/i;
-const LEAD = /\b(?:hike|hiking|walk|walking|visit|trip|go|going|head|heading|explore|in|at|to)\s+([A-Za-z0-9][A-Za-z0-9 .'&-]{1,59})/gi;
+const STOP = /\b(this|next|on|tomorrow|today|tonight|in|for|please|can|could|and|with|around|at|so|then|i'm|im|i|sunday|monday|tuesday|wednesday|thursday|friday|saturday|weekend|morning|afternoon|evening|sounds?|looks?|would|maybe)\b|[,.?!]/i;
+const LEAD = /\b(?:hike|hiking|walk|walking|visit|trip|go|going|head|heading|explore|in|at|to|climb|climbing|summit|do|tackle|try|bag|check out|up|hit|conquer)\s+([A-Za-z0-9][A-Za-z0-9 .'&-]{1,59})/gi;
 // Filler between the lead-in word and the name: "hike AT the …", "to HIKE …", "trip TO …".
 const FILLER = /^(?:(?:a|an|the|hike|hiking|trip|walk|walking|to|in|at|on|up|around|me|my|go|going|out|for)\s+)+/i;
 /**

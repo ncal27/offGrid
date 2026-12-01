@@ -117,7 +117,7 @@ export function resolvePlace(text: string, opts: { fuzzy?: boolean } = {}): Know
   let norm = normalizePlace(text);
   if (!norm || norm.length > 60) return null;
   // Whole phrase first: "Western New York" is a region, not the town of Western, NY.
-  const whole = areas.get(norm.replace(/ (area|region)$/, ''));
+  const whole = areas.get(norm) ?? areas.get(norm.replace(/ (area|region)$/, '')); // "Lakes Region" is the area's own name
   if (whole) return whole;
   const [base, state] = splitState(norm);
   norm = base.replace(/ (area|region|vicinity|surroundings)$/, '').trim();

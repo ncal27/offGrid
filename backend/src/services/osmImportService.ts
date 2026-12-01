@@ -26,7 +26,7 @@ export const IMPORT_BBOX = { south: 42.15, west: -71.55, north: 42.45, east: -71
 export type BBox = typeof IMPORT_BBOX;
 /** Largest area a town search may cover (degrees per side), so "Massachusetts" can't trigger a state-wide query. */
 export const MAX_SEARCH_SPAN = 0.6;
-const GEOCODER_URL = process.env.OFFGRID_GEOCODER_URL ?? 'https://nominatim.openstreetmap.org/search';
+export const GEOCODER_URL = process.env.OFFGRID_GEOCODER_URL ?? 'https://nominatim.openstreetmap.org/search';
 /**
  * OpenStreetMap's free Overpass servers are often busy (HTTP 429/504) or slow,
  * so try the main one, then public mirrors (BUG-025: one busy server used to

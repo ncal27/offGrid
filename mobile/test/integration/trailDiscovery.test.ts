@@ -174,3 +174,13 @@ describe('Use case: "trails in Western New York" (a vague region)', () => {
     expect(showResults({ type: 'discover', near: 'Needham, MA', radiusMiles: 5, sort: 'closest', when }, list).message).toMatch(/within 5 miles of Needham, MA/);
   });
 });
+
+describe('Use case: parks listed while the trail search is down', () => {
+  it('says they are parks to be mapped when picked, and keeps them whatever the filter', () => {
+    const park = { ...trail('Pleasant Valley Sanctuary', 2.5, 3, 'moderate', 1.1), kind: 'park' as const };
+    const when = { date: null, when: null, season: null };
+    const shown = showResults({ type: 'discover', near: 'Pittsfield, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'hard', maxMiles: 2 } }, [park]);
+    expect(shown.state.results).toHaveLength(1);
+    expect(shown.message).toMatch(/^Here is 1 park within 10 miles of Pittsfield, MA.*Pleasant Valley Sanctuary: a park, I'll map a loop and rate it when you pick it/);
+  });
+});

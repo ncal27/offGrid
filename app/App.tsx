@@ -1366,14 +1366,16 @@ export default function App() {
                           {i + 1}. {t.name}
                         </Text>
                         <Text style={styles.meta}>
-                          {miles(t.lengthMeters)} mi · ~{formatMinutes(t.estimatedMinutes)} ·{' '}
+                          {t.kind === 'park' ? 'Park: loop mapped and rated when you pick it' : `${miles(t.lengthMeters)} mi · ~${formatMinutes(t.estimatedMinutes)}`} ·{' '}
                           {plannerState.step === 'choosing' && plannerState.vague
                             ? t.town ?? 'town unknown'
                             : `${miles(t.distanceFromCenterMeters)} mi away`}
                         </Text>
-                        <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>
-                          {t.trailId ? `★ featured · ${t.difficulty}` : `${t.difficulty} (est.)`}
-                        </Text>
+                        {t.kind !== 'park' && (
+                          <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>
+                            {t.trailId ? `★ featured · ${t.difficulty}` : `${t.difficulty} (est.)`}
+                          </Text>
+                        )}
                       </View>
                       <Button
                         title="Plan this"

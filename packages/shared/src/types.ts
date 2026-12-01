@@ -346,4 +346,10 @@ export interface NearbyTrail {
   elevationRated?: boolean;
   /** The nearest known town ("Niagara Falls, NY"): shown instead of a distance for vague regions. */
   town?: string;
+  /**
+   * 'park': a park or reservation listed when the trail search was down. Its length,
+   * time and difficulty are rough guesses from its size until it's picked (then
+   * OffGrid maps a real loop through it and rates it).
+   */
+  kind?: 'trail' | 'park';
 }

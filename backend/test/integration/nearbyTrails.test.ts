@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { _setGeocoderForTests, _setOverpassFetcherForTests, makeOverpassFetcher, UpstreamError } from '../../src/services/osmImportService';
-import { estimateDifficulty, estimateMinutes, MAX_RADIUS_MILES } from '../../src/services/osmNearbyService';
+import { _setParkSearchForTests, estimateDifficulty, estimateMinutes, MAX_RADIUS_MILES } from '../../src/services/osmNearbyService';
 
 /**
  * Use case: "I'm looking for a hiking place near Needham." The API finds named
@@ -114,6 +114,53 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     expect(res.body.results[0].town).toMatch(/^(Amherst|Tonawanda|Getzville|Williamsville|Eggertsville|Kenmore|Snyder|Sheridan)[^,]*, NY$/);
     // A town search isn't vague: distances from it are real.
     expect((await nearby({ near: 'Needham, MA' })).body.vague).toBe(false);
+  });
+
+  describe('when every trail-search server is down', () => {
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      _setOverpassFetcherForTests(async () => {
+        throw new UpstreamError('maps.mail.ru: HTTP 504 (server error)');
+      });
+    });
+    afterEach(() => {
+      warn.mockRestore();
+      _setParkSearchForTests(null);
+    });
+
+    it('lists parks and reservations in the area instead (from the place lookup), saying why', async () => {
+      const asked: string[] = [];
+      const park = (name: string, type: string, lat: number, lon: number) => ({
+        name, category: type === 'state_forest' ? 'boundary' : 'leisure', type: type === 'state_forest' ? 'protected_area' : type,
+        lat: String(lat), lon: String(lon), boundingbox: [String(lat - 0.02), String(lat + 0.02), String(lon - 0.03), String(lon + 0.03)],
+      });
+      _setParkSearchForTests(async (q) => {
+        asked.push(q);
+        return /state forest/i.test(q)
+          ? [park('Hopkins Memorial Forest', 'state_forest', 42.47, -73.22), park('Somewhere Far State Forest', 'state_forest', 44.5, -72)]
+          : /reserv/i.test(q)
+            ? [park('Pleasant Valley Sanctuary', 'nature_reserve', 42.40, -73.30), park('Pleasant Valley Sanctuary', 'nature_reserve', 42.40, -73.30), { name: 'Needham Bank', category: 'amenity', type: 'bank', lat: '42.28', lon: '-71.24' }]
+            : [];
+      });
+      const res = await nearby({ near: 'Pittsfield, MA', radiusMiles: 40 });
+      expect(res.status).toBe(200);
+      expect(asked.length).toBeGreaterThan(2);
+      const names = res.body.results.map((t: { name: string }) => t.name);
+      expect(names).toEqual(expect.arrayContaining(['Hopkins Memorial Forest', 'Pleasant Valley Sanctuary']));
+      expect(names).not.toContain('Needham Bank'); // not a park
+      expect(names).not.toContain('Somewhere Far State Forest'); // outside the radius
+      expect(names.filter((n: string) => n === 'Pleasant Valley Sanctuary')).toHaveLength(1);
+      expect(res.body.results.every((t: { kind?: string }) => t.kind === 'park')).toBe(true);
+      expect(res.body.notice).toMatch(/trail search is busy.*parks and reservations.*pick one/i);
+    });
+
+    it('still says what went wrong when there are no parks either', async () => {
+      _setParkSearchForTests(async () => []);
+      const res = await nearby({ near: 'Pittsfield, MA' });
+      expect(res.status).toBe(502);
+      expect(res.body.detail).toContain('maps.mail.ru: HTTP 504');
+    });
   });
 
   it('rates the long rocky mountain-hiking trail hardest and the short lake path easiest', async () => {

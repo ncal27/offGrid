@@ -1,6 +1,6 @@
 import { isSafeText, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, TrailDifficulty } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
-import { isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
+import { GEOCODER_URL, isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
 
 /**
@@ -133,6 +133,71 @@ function withoutDuplicates(live: NearbyTrail[], featured: NearbyTrail[]): Nearby
   );
 }
 
+// ---- When the trail search is down: parks and reservations from the place lookup ----------
+
+export type ParkSearch = (query: string, box: { south: number; north: number; west: number; east: number }) => Promise<unknown>;
+const defaultParkSearch: ParkSearch = async (q, box) => {
+  const params = new URLSearchParams({
+    q, format: 'jsonv2', limit: '20', countrycodes: 'us', bounded: '1',
+    viewbox: `${box.west},${box.north},${box.east},${box.south}`,
+  });
+  const res = await fetch(`${GEOCODER_URL}?${params}`, { headers: { 'User-Agent': 'OffGrid-student-project/1.0' }, signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
+let parkSearch: ParkSearch = defaultParkSearch;
+/** Test-only: replace the park lookup. */
+export function _setParkSearchForTests(f: ParkSearch | null): void {
+  parkSearch = f ?? defaultParkSearch;
+}
+const PARK_QUERIES = ['state forest', 'state park', 'reservation', 'nature reserve', 'conservation area', 'wildlife sanctuary'];
+const PARK_TYPES = /^(leisure:(nature_reserve|park)|boundary:(protected_area|national_park)|landuse:(forest|conservation))$/;
+/** Wait between place-lookup requests (its usage policy: about 1 per second). */
+const PARK_SEARCH_GAP_MS = Number(process.env.OFFGRID_PARK_SEARCH_GAP_MS ?? 1100);
+/** Pause before asking the trail-search servers a second time. */
+const OVERPASS_RETRY_MS = Number(process.env.OFFGRID_OVERPASS_RETRY_MS ?? 3000);
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Parks, state forests and reservations around `centre`, for when the trail
+ * search is down. Length/time/difficulty are rough guesses from the park's
+ * size; picking one maps a real loop through it (osmImportService park route).
+ */
+export async function parksNear(centre: LatLng, radiusMeters: number): Promise<NearbyTrail[]> {
+  if (parkSearch === defaultParkSearch && process.env.OFFGRID_PARK_LOOKUP === 'off') return [];
+  const dLat = radiusMeters / 111_320;
+  const dLng = dLat / Math.cos((centre.lat * Math.PI) / 180);
+  const box = { south: centre.lat - dLat, north: centre.lat + dLat, west: centre.lng - dLng, east: centre.lng + dLng };
+  const seen = new Set<string>();
+  const out: NearbyTrail[] = [];
+  for (const [i, q] of PARK_QUERIES.entries()) {
+    if (i && parkSearch === defaultParkSearch) await pause(PARK_SEARCH_GAP_MS);
+    let found: unknown;
+    try {
+      found = await parkSearch(q, box);
+    } catch {
+      continue;
+    }
+    for (const r of Array.isArray(found) ? (found as any[]) : []) {
+      const name = typeof r?.name === 'string' ? r.name.trim() : '';
+      if (!isSafeText(name, 100) || !PARK_TYPES.test(`${r.category}:${r.type}`) || seen.has(name.toLowerCase())) continue;
+      const at = { lat: Number(r.lat), lng: Number(r.lon) };
+      if (!isValidLatLng(at)) continue;
+      const away = haversineDistanceMeters(centre, at);
+      if (away > radiusMeters) continue;
+      seen.add(name.toLowerCase());
+      const bb = (r.boundingbox ?? []).map(Number);
+      const span = bb.length === 4 && bb.every(Number.isFinite) ? haversineDistanceMeters({ lat: bb[0], lng: bb[2] }, { lat: bb[1], lng: bb[3] }) : 3000;
+      const length = Math.round(Math.min(12_000, Math.max(1500, span * 0.8))); // a loop roughly across the park
+      const { score, difficulty } = estimateDifficulty(length, []);
+      out.push({ name, kind: 'park', lengthMeters: length, distanceFromCenterMeters: Math.round(away), difficulty, difficultyScore: score, estimatedMinutes: estimateMinutes(length, score), center: at });
+    }
+  }
+  return out.slice(0, 25);
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 /** Place text that names a region rather than a town (when it isn't in OffGrid's own list). */
 const REGIONAL = /\b(western|eastern|northern|southern|central|upstate|downstate|region|county|valley|coast|shore|mountains|lakes|islands|state)\b/i;
 
@@ -171,10 +236,25 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["footway"!="sidewalk"]["name"]` +
     `(around:${liveRadius},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;
   let response: { elements?: unknown };
+  const started = Date.now();
   try {
-    response = await runOverpass(query);
+    try {
+      response = await runOverpass(query);
+    } catch (first) {
+      // Every server failed quickly (a busy spell): one more try a few seconds later.
+      if (Date.now() - started > 20_000) throw first;
+      await pause(OVERPASS_RETRY_MS);
+      response = await runOverpass(query);
+    }
   } catch (e) {
-    // OpenStreetMap busy: OffGrid's own featured trails still answer.
+    // Trail search down: OffGrid's featured trails, plus parks and reservations from the place lookup.
+    const parks = await parksNear(centre, radiusMeters);
+    if (parks.length) {
+      return {
+        ok: true, near, radiusMiles, vague, results: withTowns([...featured, ...parks]),
+        notice: `The trail search is busy right now (${upstreamDetail(e)}), so here are parks and reservations near ${near}. Pick one and I'll map a loop through it and rate it.`,
+      };
+    }
     if (featured.length) {
       return { ok: true, near, radiusMiles, vague, results: withTowns(featured), notice: `OpenStreetMap didn't answer (${upstreamDetail(e)}), so these are OffGrid's featured trails only.` };
     }

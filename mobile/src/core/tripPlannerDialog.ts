@@ -118,10 +118,22 @@ export function pickBestTranscript(alternatives: string[], trails: KnownTrail[],
   return best;
 }
 
+/** "Rocky Ledges" (capitalised as said, or ends like a trail name), not "got any ideas". */
+function looksLikeTrailName(name: string, said: string): boolean {
+  void said;
+  // "near Worcester" is a place, not a trail.
+  const bare = name.replace(/^(?:(?:near|around|by|in|at|to|the|outside|of)\s+)+/i, '');
+  if (bare !== name && resolvePlace(bare)) return false;
+  const asSaid = name;
+  return /\b[A-Z][a-z]/.test(asSaid) || /\b(trail|path|loop|ledges|reservation|woods|pond|hill|hills|mountain|brook|falls|notch|peak|park|forest|rock|rocks|ridge|cliffs?)$/i.test(name);
+}
+
 const WHEN_WORDS = /\b(?:on|this|next|tomorrow|today|tonight|for|in)\b/i;
 const NOT_NAME_WORDS = /\b(i|i'm|im|we|let's|lets|want|wanna|would|could|can|please|help|plan|planning|hike|hiking|trip|find|go|going|somewhere|anything|something|where|what|how|hello|hi|thanks)\b/i;
 /** Short text with no request words: probably just a place name ("Mount Washington"). */
+const SMALL_TALK = /^\s*(good (morning|afternoon|evening|night)|hey( there)?|hello|hi|howdy|thanks?( you)?|thx|bye|ok(ay)?|yes|yeah|yep|no|nope|sure|cool|great|nice|what'?s up)\b/i;
 function looksLikeName(text: string): boolean {
+  if (SMALL_TALK.test(text ?? '')) return false; // "Good morning" isn't a trail
   const head = (text ?? '').split(WHEN_WORDS)[0].trim();
   const words = head.split(/\s+/).filter(Boolean);
   return words.length >= 1 && words.length <= 6 && /[a-z]/i.test(head) && !NOT_NAME_WORDS.test(head);
@@ -182,7 +194,8 @@ export function showResults(
   const message = describeResults(matching, discover.near, discover.radiusMiles, discover.sort, vague);
   return {
     type: 'show',
-    message: f ? message.replace(/^Here (?:is|are) (\d+) trails?/, (_m, n) => `Here ${n === '1' ? 'is' : 'are'} ${n} ${describeFilter(f, Number(n))}`) : message,
+    // (parks aren't rated yet, so "moderate" isn't claimed for them)
+    message: f && !matching.every((t) => t.kind === 'park') ? message.replace(/^Here (?:is|are) (\d+) trails?/, (_m, n) => `Here ${n === '1' ? 'is' : 'are'} ${n} ${describeFilter(f, Number(n))}`) : message,
     state: { ...base, results: matching },
   };
 }
@@ -194,10 +207,12 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
   if (state.step === 'choosing') {
     const when = mergeWhen(state.when, whenOf(req));
     const again = parseDiscovery(text);
-    if (again?.near && again.near !== state.near) {
+    const choice = parseChoice(text, state.results);
+    // A new place, unless the words just name a trail on the list ("Wachusett" is also an area):
+    // picking from the list wins over a place found without "near / in / around".
+    if (again?.near && again.near !== state.near && (choice === null || !again.implicit)) {
       return { type: 'discover', near: again.near, radiusMiles: again.radiusMiles, sort: again.sort, when, filter: again.filter };
     }
-    const choice = parseChoice(text, state.results);
     if (choice !== null) return { type: 'pick', trail: state.results[choice], near: state.near, when };
     const sort = parseSort(text);
     if (sort) return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort, when, filter: state.filter }, state.results, { vague: state.vague });
@@ -219,7 +234,7 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
   if (state.step === 'idle' && !req.trailId) {
     const disc = parseDiscovery(text);
     // "hike Rocky Ledges in Wellesley": a trail name plus a known town is that trail, searched near that town.
-    if (disc?.implicit && disc.near && req.searchName && !resolvePlace(req.searchName)) {
+    if (disc?.implicit && disc.near && req.searchName && !resolvePlace(req.searchName) && looksLikeTrailName(req.searchName, text)) {
       return { type: 'search', name: req.searchName, near: disc.near, when: whenOf(req), asked: 0 };
     }
     if (disc) {
@@ -237,6 +252,13 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     const when = state.step === 'idle' ? whenOf(req) : mergeWhen(state.when, whenOf(req));
     const asked = state.step === 'idle' ? 0 : state.asked;
     if (req.trailId) return { type: 'open', trailId: req.trailId, when };
+    // Answering "which trail or park?" with a place ("somewhere in the Berkshires"): look there.
+    if (state.step === 'need_trail') {
+      const disc = parseDiscovery(text);
+      if (disc?.near && !(req.searchName && looksLikeTrailName(req.searchName, text) && !resolvePlace(req.searchName))) {
+        return { type: 'discover', near: disc.near, radiusMiles: disc.radiusMiles, sort: disc.sort, when, filter: disc.filter };
+      }
+    }
     // A follow-up answer is usually just the name ("Rocky Ledges"), with no "hike at …" around it.
     // A bare name typed on its own ("Mount Washington") is a name too (BUG-033).
     const name = req.searchName ?? (state.step === 'need_trail' || looksLikeName(text) ? cleanName(text.split(WHEN_WORDS)[0]) : null);
