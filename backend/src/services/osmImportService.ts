@@ -1,6 +1,6 @@
 import { isSafeText, isValidLatLng, LatLng, Trail, Waypoint } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
-import { parkLoop, PathGraph, OsmElement } from './pathNetwork';
+import { parkLoop, PathGraph, OsmElement, routeThrough } from './pathNetwork';
 
 /**
  * Imports a hiking trail from OpenStreetMap by name, for the live class demo
@@ -474,11 +474,11 @@ export function _setParkTimingForTests(hedge: number | null, grace: number | nul
  * inside the search area. It's quick and separate from the busy Overpass
  * trail-search servers.
  */
-export type PlaceFinder = (query: string, area: BBox) => Promise<unknown>;
-const defaultPlaceFinder: PlaceFinder = async (query, area) => {
+export type PlaceFinder = (query: string, area: BBox, bounded: boolean) => Promise<unknown>;
+const defaultPlaceFinder: PlaceFinder = async (query, area, bounded) => {
   const params = new URLSearchParams({
-    q: query, format: 'jsonv2', limit: '5', countrycodes: 'us', bounded: '1',
-    viewbox: `${area.west},${area.north},${area.east},${area.south}`,
+    q: query, format: 'jsonv2', limit: '5', countrycodes: 'us',
+    ...(bounded ? { bounded: '1', viewbox: `${area.west},${area.north},${area.east},${area.south}` } : {}),
   });
   const res = await fetch(`${GEOCODER_URL}?${params}`, { headers: { 'User-Agent': 'OffGrid-student-project/1.0' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!res.ok) throw new UpstreamError(`${hostOf(GEOCODER_URL)}: HTTP ${res.status}`);
@@ -504,7 +504,41 @@ export function _setMapFetcherForTests(f: MapFetcher | null): void {
   mapFetcher = f ?? defaultMapFetcher;
 }
 
-const PARK_LIKE = /^(leisure:(nature_reserve|park|recreation_ground)|boundary:(protected_area|national_park)|natural:(wood|heath|ridge)|landuse:(forest|conservation|recreation_ground)|highway:(path|footway|track|bridleway)|route:hiking)$/;
+/**
+ * Everything the main map service has in `box`. It refuses areas with more
+ * than 50,000 points (busy mountains), so then it's asked again in four
+ * tiles, and those split again if needed (at most 16 requests), merged.
+ */
+async function fetchMapArea(box: BBox, depth = 0): Promise<OsmElement[]> {
+  try {
+    const data = await mapFetcher([box.west, box.south, box.east, box.north].map((v) => v.toFixed(5)).join(','));
+    return (Array.isArray(data?.elements) ? data.elements : []).slice(0, 200_000) as OsmElement[];
+  } catch (e) {
+    if (depth >= 2 || !(e instanceof UpstreamError) || !/HTTP 400/.test(e.message)) throw e;
+  }
+  const midLat = (box.south + box.north) / 2;
+  const midLng = (box.west + box.east) / 2;
+  const tiles: BBox[] = [
+    { south: box.south, north: midLat, west: box.west, east: midLng },
+    { south: box.south, north: midLat, west: midLng, east: box.east },
+    { south: midLat, north: box.north, west: box.west, east: midLng },
+    { south: midLat, north: box.north, west: midLng, east: box.east },
+  ];
+  const seen = new Set<string>();
+  const merged: OsmElement[] = [];
+  for (const tile of tiles) {
+    for (const el of await fetchMapArea(tile, depth + 1)) {
+      const key = `${el.type}/${el.id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(el);
+      }
+    }
+  }
+  return merged;
+}
+
+const PARK_LIKE = /^(leisure:(nature_reserve|park|recreation_ground)|boundary:(protected_area|national_park)|natural:(wood|heath|ridge|peak|volcano)|landuse:(forest|conservation|recreation_ground)|highway:(path|footway|track|bridleway)|route:hiking)$/;
 /** Biggest park box we'll fetch (the map service refuses big, dense areas). */
 const MAX_PARK_SPAN = 0.05;
 
@@ -515,22 +549,33 @@ const MAX_PARK_SPAN = 0.05;
  */
 export async function importParkByName(query: string, area: BBox, region: string): Promise<Trail | null> {
   if (placeFinder === defaultPlaceFinder && process.env.OFFGRID_PARK_LOOKUP === 'off') return null;
-  const found = await placeFinder(query, area);
-  if (!Array.isArray(found)) return null;
-  const word = (query.toLowerCase().match(/[a-z]{4,}/g) ?? [query.toLowerCase()])[0];
-  const hit = found.find((r) => r && PARK_LIKE.test(`${r.category}:${r.type}`) && isSafeText(r.name, 100) && String(r.name).toLowerCase().includes(word));
+  const words = (query.toLowerCase().match(/[a-z]{4,}/g) ?? [query.toLowerCase()]).filter((w) => !/^(mount|lake|state|park|trail|forest)$/.test(w));
+  const pick = (found: unknown) =>
+    Array.isArray(found)
+      ? found.find(
+          (r) => r && PARK_LIKE.test(`${r.category}:${r.type}`) && isSafeText(r.name, 100) && words.every((w) => String(r.name).toLowerCase().includes(w)),
+        )
+      : undefined;
+  // Around the search area first; if there's nothing by that name here, anywhere in
+  // the US ("Mount Washington" is in New Hampshire).
+  const hit = pick(await placeFinder(query, area, true)) ?? pick(await placeFinder(query, area, false));
   if (!hit) return null;
+  const isPeak = hit.category === 'natural' && /^(peak|volcano)$/.test(hit.type);
   const [south, north, west, east] = (hit.boundingbox ?? []).map(Number);
   if (![south, north, west, east].every(Number.isFinite) || north <= south || east <= west) return null;
   // Keep the box small enough for the map service (it refuses >50,000 points).
   const mid = { lat: (south + north) / 2, lng: (west + east) / 2 };
-  const half = { lat: Math.min((north - south) / 2 + 0.002, MAX_PARK_SPAN / 2), lng: Math.min((east - west) / 2 + 0.002, MAX_PARK_SPAN / 2) };
+  // A mountain: a box round the summit big enough to reach the trailheads below it.
+  const half = isPeak
+    ? { lat: 0.045, lng: 0.06 }
+    : { lat: Math.min((north - south) / 2 + 0.002, MAX_PARK_SPAN / 2), lng: Math.min((east - west) / 2 + 0.002, MAX_PARK_SPAN / 2) };
   const box = { south: mid.lat - half.lat, north: mid.lat + half.lat, west: mid.lng - half.lng, east: mid.lng + half.lng };
-  const data = await mapFetcher([box.west, box.south, box.east, box.north].map((v) => v.toFixed(5)).join(','));
-  const elements = (Array.isArray(data?.elements) ? data.elements : []).slice(0, 200_000) as OsmElement[];
+  const elements = await fetchMapArea(box);
 
   const graph = new PathGraph(elements, () => false);
-  const inPark = (p: LatLng) => p.lat >= south - 0.001 && p.lat <= north + 0.001 && p.lng >= west - 0.001 && p.lng <= east + 0.001;
+  const inPark = isPeak
+    ? (p: LatLng) => p.lat >= box.south && p.lat <= box.north && p.lng >= box.west && p.lng <= box.east
+    : (p: LatLng) => p.lat >= south - 0.001 && p.lat <= north + 0.001 && p.lng >= west - 0.001 && p.lng <= east + 0.001;
   const nodes = new Map<number, LatLng>();
   for (const e of elements) if (e.type === 'node' && typeof e.lat === 'number' && typeof e.lon === 'number') nodes.set(e.id, { lat: e.lat, lng: e.lon });
   const centre = (e: OsmElement): LatLng | null => {
@@ -538,10 +583,26 @@ export async function importParkByName(query: string, area: BBox, region: string
     const pts = (e.nodes ?? []).map((n) => nodes.get(n)).filter((p): p is LatLng => !!p);
     return pts.length ? { lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lng: pts.reduce((a, p) => a + p.lng, 0) / pts.length } : null;
   };
-  // Start at the parking lot nearest the park, if there is one.
-  const lots = elements.filter((e) => e.tags?.amenity === 'parking').map(centre).filter((p): p is LatLng => !!p && inPark(p));
-  const start = lots.sort((a, b) => haversineDistanceMeters(a, mid) - haversineDistanceMeters(b, mid))[0] ?? mid;
-  const ids = parkLoop(graph, start, inPark);
+  // Start at a parking lot: the one nearest the park; for a mountain, the nearest
+  // that's at least ~1 km below the top (not the summit car park).
+  const lots = elements
+    .filter((e) => e.tags?.amenity === 'parking')
+    .map((e) => ({ at: centre(e), name: isSafeText(e.tags?.name, 60) ? String(e.tags!.name) : null }))
+    .filter((l): l is { at: LatLng; name: string | null } => !!l.at && inPark(l.at) && (!isPeak || haversineDistanceMeters(l.at, mid) >= 1000))
+    .sort((a, b) => haversineDistanceMeters(a.at, mid) - haversineDistanceMeters(b.at, mid));
+  // Real trailheads usually have names ("Pinkham Notch Visitor Center"); unnamed lots
+  // near a mountain are often pull-offs on a summit road. Prefer a named one.
+  const lot = (isPeak ? lots.find((l) => l.name) : undefined) ?? lots[0];
+  let ids: number[] | null;
+  if (isPeak) {
+    if (!lot) return null;
+    const a = graph.nearest(lot.at);
+    const top = graph.nearest(mid);
+    if (a.id < 0 || top.id < 0 || a.d > 600 || top.d > 400) return null;
+    ids = routeThrough(graph, [a.id, top.id, a.id]); // up one way, down another where there is one
+  } else {
+    ids = parkLoop(graph, lot?.at ?? mid, inPark);
+  }
   if (!ids || ids.length < 3) return null;
 
   const routeLine = simplify(ids.map((id) => graph.nodes.get(id)!), MAX_ROUTE_POINTS);
@@ -561,11 +622,14 @@ export async function importParkByName(query: string, area: BBox, region: string
   // Named viewpoints, peaks, towers and ponds near the loop become places.
   const sights = elements
     .filter((e) => isSafeText(e.tags?.name, 80) && /^(peak|viewpoint|tower|water|waterfall|attraction|ruins)$/.test(e.tags?.natural ?? e.tags?.tourism ?? e.tags?.man_made ?? e.tags?.historic ?? ''))
+    // not radio/TV masts ("WHOM-FM")
+    .filter((e) => !/^(communication|broadcast)/.test(e.tags?.['tower:type'] ?? '') && !/\b[KW][A-Z]{2,3}-(FM|TV|AM)\b/.test(String(e.tags?.name)))
     .map((e) => ({ e, at: centre(e) }))
     .filter((x): x is { e: OsmElement; at: LatLng } => !!x.at && along(x.at).d < 150)
+    .filter((x, i, all) => all.findIndex((y) => y.e.tags?.name === x.e.tags?.name) === i) // one per name
     .slice(0, 6);
   const waypoints: Waypoint[] = [
-    { id: `${id}-trailhead`, trailId: id, name: `${name} trailhead`, kind: 'trailhead' as Waypoint['kind'], location: routeLine[0], distanceFromStartMeters: 0 },
+    { id: `${id}-trailhead`, trailId: id, name: lot?.name ? `${lot.name} (trailhead)` : `${name} trailhead`, kind: 'trailhead' as Waypoint['kind'], location: routeLine[0], distanceFromStartMeters: 0 },
     ...sights.map(({ e, at }, i) => ({
       id: `${id}-p${i + 1}`,
       trailId: id,

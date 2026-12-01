@@ -14,17 +14,60 @@ export const DEFAULT_RADIUS_MILES = 5;
 export const MAX_RADIUS_MILES = 50;
 export const METERS_PER_MILE = 1609.344;
 
+/** "a medium trail under 5 miles": which results to keep. */
+export interface TrailFilter {
+  difficulty?: NearbyTrail['difficulty'];
+  maxMiles?: number;
+  minMiles?: number;
+}
+
 export interface DiscoveryRequest {
   /** "Needham, MA", or null if no town was given (e.g. "near me"). */
   near: string | null;
   radiusMiles: number;
   sort: SortKey;
+  /** Only when the hiker asked for one ("medium", "under 5 miles"). */
+  filter?: TrailFilter;
+}
+
+const NUM = '(\\d+(?:\\.\\d+)?)\\s*(mi|miles?|km|kilometers?)\\b';
+const toMiles = (n: string, unit: string) => Math.round((/^k/i.test(unit) ? Number(n) / 1.609344 : Number(n)) * 10) / 10;
+
+/** Difficulty and length limits ("medium", "under 5 miles", "at least 4 miles"); "within N miles" is the radius, not a length. */
+export function parseFilter(text: string): TrailFilter | undefined {
+  const t = (text ?? '').toLowerCase();
+  const f: TrailFilter = {};
+  if (/\b(medium|moderate|intermediate|mid-level|mid level|middle)\b/.test(t)) f.difficulty = 'moderate';
+  else if (/\b(hard|difficult|challenging|strenuous|tough|advanced)\b(?!est)/.test(t) && !/\bhardest\b/.test(t)) f.difficulty = 'hard';
+  else if (/\b(easy|beginner|gentle|flat)\b/.test(t) && !/\beasiest\b/.test(t)) f.difficulty = 'easy';
+  const max = new RegExp(`\\b(?:under|less than|shorter than|below|no more than|up to|at most|max(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
+  if (max) f.maxMiles = toMiles(max[1], max[2]);
+  const min = new RegExp(`\\b(?:over|more than|longer than|at least|min(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
+  if (min) f.minMiles = toMiles(min[1], min[2]);
+  return Object.keys(f).length ? f : undefined;
+}
+
+export function applyFilter(list: NearbyTrail[], f?: TrailFilter): NearbyTrail[] {
+  if (!f) return list;
+  return list.filter(
+    (t) =>
+      (!f.difficulty || t.difficulty === f.difficulty) &&
+      (f.maxMiles === undefined || t.lengthMeters / 1609.344 <= f.maxMiles) &&
+      (f.minMiles === undefined || t.lengthMeters / 1609.344 >= f.minMiles),
+  );
+}
+
+/** "moderate trails under 5 miles" (plural) / "moderate trail under 5 miles" (one). */
+export function describeFilter(f: TrailFilter | undefined, count: number): string {
+  const parts = [f?.difficulty, count === 1 ? 'trail' : 'trails'].filter(Boolean).join(' ');
+  const len = [f?.minMiles !== undefined ? `over ${f.minMiles} miles` : '', f?.maxMiles !== undefined ? `under ${f.maxMiles} miles` : ''].filter(Boolean).join(' and ');
+  return len ? `${parts} ${len}` : parts;
 }
 
 const DISCOVERY = /\b(looking for|look for|find|search|suggest|recommend|show me|any|what are|what about|how about|where can i|options?|ideas?|good)\b/i;
 const OUTDOORS = /\b(hik\w*|trails?|walks?|spots?|places?|parks?|nature)\b/i;
 const NEAR = /\b(?:near|around|close to|nearby|by|in|outside(?: of)?)\s+([A-Za-z][A-Za-z .,'-]{1,60})/i;
-const PLACE_END = /\b(within|for|this|next|on|tomorrow|today|that|which|with|please|sorted|by distance|ranked|instead|then|too|maybe)\b|[.?!]/i;
+const PLACE_END = /\b(within|for|this|next|on|tomorrow|today|that|which|with|please|sorted|by distance|ranked|instead|then|too|maybe|under|over|less|more|shorter|longer|at least|at most|no more|up to|and|or)\b|\d|[.?!]/i;
 
 export function parseSort(text: string): SortKey | null {
   const t = text.toLowerCase();
@@ -48,7 +91,9 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   const isDiscovery = OUTDOORS.test(t) && (DISCOVERY.test(t) || !!radius || explicitNear) && (!!nearHit || !!radius || /\bnear me\b/i.test(t));
   if (!isDiscovery) return null;
 
-  let radiusMiles = DEFAULT_RADIUS_MILES;
+  // "the Worcester area": a little wider than a town's default 5 miles.
+  const wideArea = !!nearHit && /\b(area|region|vicinity|surroundings)\b/i.test(nearHit[1].split(PLACE_END)[0]);
+  let radiusMiles = wideArea ? 10 : DEFAULT_RADIUS_MILES;
   if (radius) {
     const n = Number(radius[1]);
     radiusMiles = /^k/i.test(radius[2]) ? n / 1.609344 : n;
@@ -57,7 +102,8 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
 
   let near: string | null = null;
   if (nearHit && !/^me\b/i.test(nearHit[1])) near = parsePlace(nearHit[1].split(PLACE_END)[0]);
-  return { near, radiusMiles, sort: parseSort(t) ?? 'closest' };
+  const filter = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
+  return { near, radiusMiles, sort: parseSort(t) ?? 'closest', ...(filter ? { filter } : {}) };
 }
 
 const DIFF_RANK = { easy: 0, moderate: 1, hard: 2 } as const;
@@ -92,12 +138,20 @@ export function parseChoice(text: string, list: NearbyTrail[]): number | null {
   }
   // By name: the result sharing the most distinctive words with what was said.
   const words = new Set(t.replace(/[^a-z0-9' ]/g, ' ').split(/\s+/));
-  const generic = new Set(['trail', 'path', 'loop', 'the', 'pond', 'park', 'hill', 'brook', 'reservation', 'woods']);
+  // Words shared by many place names don't identify one (BUG-033: "Mount Washington" picked "Mount Wachusett").
+  const generic = new Set([
+    'trail', 'trails', 'path', 'loop', 'the', 'pond', 'park', 'hill', 'hills', 'brook', 'reservation', 'woods', 'mount', 'mt',
+    'mountain', 'lake', 'state', 'forest', 'summit', 'peak', 'great', 'little', 'big', 'north', 'south', 'east', 'west',
+    'one', 'that', 'this', 'please', 'plan', 'pick', 'want', 'like', 'and', 'skyline', 'woodlands',
+  ]);
+  const said = [...words].filter((w) => w.length > 2 && !generic.has(w));
   let best: { i: number; score: number } | null = null;
   list.forEach((trail, i) => {
-    const hits = trail.name.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 2 && words.has(w));
-    const score = hits.filter((w) => !generic.has(w)).length * 2 + hits.length;
-    if (hits.some((w) => !generic.has(w)) && (!best || score > best.score)) best = { i, score };
+    const nameWords = new Set(trail.name.toLowerCase().split(/[^a-z0-9']+/));
+    const hits = said.filter((w) => nameWords.has(w));
+    // Every distinctive word said must be in the name ("Washington Loop" isn't "Walden Pond Loop").
+    if (hits.length === 0 || hits.length < said.length) return;
+    if (!best || hits.length > best.score) best = { i, score: hits.length };
   });
   return best ? (best as { i: number }).i : null;
 }

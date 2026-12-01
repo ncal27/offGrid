@@ -42,7 +42,7 @@ describe('Use case: add a park by name, even when the trail-search servers are b
   beforeEach(() => {
     resetTrails();
     mapCalls = [];
-    _setPlaceFinderForTests(async (q) => (/rocky ledges/i.test(q) ? ROCKY_LEDGES : []));
+    _setPlaceFinderForTests(async (q, _area, bounded) => (/rocky ledges/i.test(q) && bounded ? ROCKY_LEDGES : []));
     _setMapFetcherForTests(async (bbox) => (mapCalls.push(bbox), parkMap()));
   });
   afterAll(() => {
@@ -111,4 +111,51 @@ describe('Use case: add a park by name, even when the trail-search servers are b
     _setOverpassFetcherForTests(async () => ({ elements: [] }));
     expect((await request(app).post('/trails/import').send({ query: 'Nowhere Woods' })).body.error).toBe('trail_not_found_in_openstreetmap');
   });
+
+  it('finds a mountain outside the Wellesley area by name ("Mount Washington"), from a trailhead lot up to the summit and back', async () => {
+    _setOverpassFetcherForTests(async () => ({ elements: [] }));
+    const SUMMIT = { lat: 44.2706, lon: -71.3033 };
+    _setPlaceFinderForTests(async (q, _area, bounded) =>
+      /washington/i.test(q) && !bounded
+        ? [{ name: 'Mount Washington', category: 'natural', type: 'peak', osm_id: 1, boundingbox: ['44.2705', '44.2707', '-71.3034', '-71.3032'] }]
+        : [],
+    );
+    const built = async (_bbox: string) => {
+      nodeId = 1;
+      // Two trails from a lot ~3 km east up to the summit, plus a summit car park (not a trailhead).
+      const lot = node(44.2571, -71.2702, { amenity: 'parking', name: 'Pinkham Notch' });
+      const top = node(SUMMIT.lat, SUMMIT.lon, { natural: 'peak', name: 'Mount Washington' });
+      const summitLot = node(44.2702, -71.3025, { amenity: 'parking' });
+      const north = Array.from({ length: 10 }, (_, i) => node(44.2571 + (i + 1) * 0.00123 + 0.002 * Math.sin((i / 10) * Math.PI), -71.2702 - (i + 1) * 0.0030));
+      const south = Array.from({ length: 10 }, (_, i) => node(44.2571 + (i + 1) * 0.00123 - 0.002 * Math.sin((i / 10) * Math.PI), -71.2702 - (i + 1) * 0.0030));
+      const nIds = north.map((n) => n.id), sIds = south.map((n) => n.id);
+      return {
+        elements: [lot, top, summitLot, ...north, ...south,
+          { type: 'way', id: 1, nodes: [lot.id, ...nIds.slice(0, -1), top.id], tags: { highway: 'path', name: 'Tuckerman Ravine Trail' } },
+          { type: 'way', id: 2, nodes: [lot.id, ...sIds.slice(0, -1), top.id], tags: { highway: 'path', name: 'Lion Head Trail' } },
+          { type: 'way', id: 3, nodes: [summitLot.id, top.id], tags: { highway: 'footway' } }],
+      };
+    };
+    // Like the real map service: a big area around a busy mountain is refused ("too many points").
+    const tiny = (bbox: string) => {
+      const [w, so, e, n] = bbox.split(',').map(Number);
+      return e - w <= 0.07 && n - so <= 0.05;
+    };
+    _setMapFetcherForTests(async (bbox) => {
+      mapCalls.push(bbox);
+      if (!tiny(bbox)) throw new UpstreamError('api.openstreetmap.org: HTTP 400 (area too big)');
+      return built(bbox); // every tile returns the same small network; duplicates are merged
+    });
+    const res = await request(app).post('/trails/import').send({ query: 'Mount Washington' });
+    expect(mapCalls.length).toBeGreaterThan(1); // asked again in smaller tiles
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ id: 'osm-park-mount-washington', name: 'Mount Washington' });
+    const pkg = (await request(app).post(`/trails/${res.body.id}/package`).send({})).body;
+    const route = pkg.trail.routeLine;
+    expect(haversineDistanceMeters(route[0], { lat: 44.2571, lng: -71.2702 })).toBeLessThan(30); // starts at the trailhead lot, not the summit car park
+    expect(Math.min(...route.map((p: { lat: number; lng: number }) => haversineDistanceMeters(p, { lat: SUMMIT.lat, lng: SUMMIT.lon })))).toBeLessThan(10);
+    expect(pkg.trail.waypoints.map((w: { name: string }) => w.name)).toEqual(expect.arrayContaining(['Pinkham Notch (trailhead)', 'Mount Washington']));
+    expect(res.body.distanceMeters).toBeGreaterThan(5000); // up one trail and down the other
+  });
 });
+

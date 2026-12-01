@@ -38,6 +38,8 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-030 | `mobile/test/integration/appSupport.test.ts` ("only real photos count as saved"), plus a browser check with rate-limited photo downloads |
 | BUG-031 | `backend/test/integration/overpassTimeouts.test.ts` ("waits longer than the query's own server-side time limit"), shown to fail with the old 15 s limit; plus hedging and cache tests |
 | BUG-032 | `backend/test/integration/nearbyTrails.test.ts` ("doesn't list street sidewalks"), shown to fail before the fix |
+| BUG-033 | `mobile/test/integration/tripPlannerDialog.test.ts` ("naming a new place, even while a list is showing"), shown to fail before the fix |
+| BUG-034 | `mobile/test/integration/trailDiscovery.test.ts` ("understands the place even with 'the … area'"), shown to fail before the fix |
 
 ## Review log
 
@@ -53,6 +55,25 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-034 — "near the Worcester area" searched for a town called "The Worcester Area"
+
+- **Severity:** Medium (reported by the project lead: "couldn't find where Worcester, Massachusetts is").
+- **Where:** `parsePlace` / `parseDiscovery` in `mobile/src/core/`.
+- **What happened:** "the" and "area" stayed in the place name, and words
+  after it ("Concord under 3 miles") became part of the town.
+- **Fix:** strip "the … area/region", end the place at length/limit words;
+  "the … area" also widens the radius to 10 miles.
+
+### BUG-033 — typing "Mount Washington" opened a different trail
+
+- **Severity:** Medium (reported by the project lead: it "pulled up Walden Pond").
+- **Where:** `parseChoice` in `mobile/src/core/trailDiscovery.ts`; the planner's idle step.
+- **What happened:** with a results list showing, any shared word ("Mount",
+  "Loop") picked a listed trail; a bare name typed on its own got "Which trail?".
+- **Fix:** picking by name needs every distinctive word said to be in the
+  trail's name; a short bare name is looked up. Places outside the Wellesley
+  area are now found too (see CHANGELOG: mountains anywhere in the US).
 
 ### BUG-032 — street sidewalks were listed as "hiking places"
 

@@ -107,3 +107,25 @@ describe('Use case: vague spoken requests get a follow-up, not a silent lookup (
     expect(respond(IDLE, 'hike Blue Hills near Milton on Saturday', TRAILS, NOW)).toMatchObject({ type: 'open' });
   });
 });
+
+describe('Use case: naming a new place, even while a list is showing (Ironhide: BUG-033)', () => {
+  const near = (name: string) => ({ name, lengthMeters: 5000, distanceFromCenterMeters: 9000, difficulty: 'hard' as const, difficultyScore: 2, estimatedMinutes: 160, center: { lat: 42.4, lng: -71.8 } });
+  const LIST = [near('Mount Wachusett Summit Loop'), near('Walden Pond Loop'), near('Blue Hills: Great Blue Hill & Skyline Trail')];
+  const choosing: PlannerState = { step: 'choosing', near: 'Wellesley, MA', radiusMiles: 40, sort: 'closest', results: LIST, when: { date: null, when: null, season: null } };
+
+  it('"Mount Washington" is looked up, not swapped for a listed trail that shares "Mount"', () => {
+    expect(expectSearch(respond(choosing, 'Mount Washington', TRAILS, NOW)).name).toBe('Mount Washington');
+    expect(expectSearch(respond(choosing, 'Washington Loop Trail', TRAILS, NOW)).name).toBe('Washington Loop Trail');
+  });
+
+  it('a bare name typed into an empty planner is looked up too, not met with "which trail?"', () => {
+    expect(expectSearch(respond(IDLE, 'Mount Washington', TRAILS, NOW)).name).toBe('Mount Washington');
+    expect(expectSearch(respond(IDLE, 'Rocky Ledges', TRAILS, NOW)).name).toBe('Rocky Ledges');
+  });
+
+  it('still picks from the list by its distinctive name, number or "the second one"', () => {
+    expect(respond(choosing, 'Wachusett', TRAILS, NOW)).toMatchObject({ type: 'pick', trail: { name: 'Mount Wachusett Summit Loop' } });
+    expect(respond(choosing, 'the Walden one', TRAILS, NOW)).toMatchObject({ type: 'pick', trail: { name: 'Walden Pond Loop' } });
+    expect(respond(choosing, 'number 3', TRAILS, NOW)).toMatchObject({ type: 'pick', trail: { name: 'Blue Hills: Great Blue Hill & Skyline Trail' } });
+  });
+});

@@ -109,3 +109,30 @@ describe('Use case: featured, well-known trails ranked alongside live results', 
     expect([...levels].sort()).toEqual(['easy', 'hard', 'moderate']);
   });
 });
+
+describe('Use case: "a medium trail under 5 miles near the Worcester area"', () => {
+  it('understands the place even with "the … area" around it (Ironhide: BUG-034)', () => {
+    expect(parseDiscovery("Let's find a medium level trail that's under 5 miles near the Worcester area")!.near).toBe('Worcester, MA');
+    expect(parseDiscovery('easy hikes near Concord under 3 miles')!.near).toBe('Concord, MA');
+    expect(parseDiscovery('find trails in the Needham region')!.near).toBe('Needham, MA');
+  });
+
+  it('reads difficulty and length limits, separately from the search radius', () => {
+    const d = parseDiscovery("Let's find a medium level trail that's under 5 miles near the Worcester area")!;
+    expect(d.filter).toEqual({ difficulty: 'moderate', maxMiles: 5 });
+    expect(d.radiusMiles).toBe(10); // "the … area": a bit wider than a town's 5 miles
+    expect(parseDiscovery('hard hikes over 4 miles within 20 miles of Boston')!).toMatchObject({ radiusMiles: 20, filter: { difficulty: 'hard', minMiles: 4 } });
+    expect(parseDiscovery('trails near Needham')!.filter).toBeUndefined();
+  });
+
+  it('shows only the matching trails, and says so; offers everything if none match', () => {
+    const list = [trail('Short Easy', 1.2, 2, 'easy', 0.4), trail('Mid Loop', 3.8, 4, 'moderate', 1.3), trail('Long Mid', 6.5, 3, 'moderate', 1.8), trail('Big One', 9, 5, 'hard', 2.6)];
+    const when = { date: null, when: null, season: null };
+    const shown = showResults({ type: 'discover', near: 'Worcester, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'moderate', maxMiles: 5 } }, list);
+    expect(shown.state.results.map((t) => t.name)).toEqual(['Mid Loop']);
+    expect(shown.message).toMatch(/^Here is 1 moderate trail under 5 miles within 10 miles of Worcester, MA/);
+    const none = showResults({ type: 'discover', near: 'Worcester, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'hard', maxMiles: 2 } }, list);
+    expect(none.message).toMatch(/^I didn't find any hard trails under 2 miles within 10 miles of Worcester, MA\. Here are all 4 I found/);
+    expect(none.state.results).toHaveLength(4);
+  });
+});

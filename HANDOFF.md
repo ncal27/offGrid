@@ -63,7 +63,9 @@ see `AGENTS.md`.
    nice for Sunday"): OffGrid asks which trail, and if it can't find it near
    Wellesley, what town and state it's in ("It's in Canton, Massachusetts").
    Or ask **"I'm looking for a hiking place near Needham"**: OffGrid lists the
-   trails within 5 miles with length, time and difficulty. Tap **Hardest** /
+   trails within 5 miles with length, time and difficulty. Filters work too:
+   **"a medium trail under 5 miles near the Worcester area"**. Big names
+   outside the area work by name: **"Mount Washington"**, **"Mount Monadnock"**. Tap **Hardest** /
    **Longest** / **Quickest** (or say it), then "number 2" or **Plan this**.
 6. **On the trail (simulated):** open the trail, tap **📨 Tell a friend**
    (shows the WhatsApp/SMS message with the expected return time), then

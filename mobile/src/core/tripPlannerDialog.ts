@@ -1,6 +1,6 @@
 import { NearbyTrail, Season } from '@offgrid/shared';
 import { KnownTrail, parseTripRequest } from './tripRequest';
-import { describeResults, parseChoice, parseDiscovery, parseSort, SortKey, sortTrails } from './trailDiscovery';
+import { applyFilter, describeFilter, describeResults, parseChoice, parseDiscovery, parseSort, SortKey, sortTrails, TrailFilter } from './trailDiscovery';
 
 /**
  * The "Plan a trip" conversation. When OffGrid can't tell or can't find the
@@ -29,7 +29,7 @@ export type PlannerState =
   /** "Hiking places near …" without a town (e.g. "near me"): ask which town. */
   | { step: 'need_area'; radiusMiles: number; sort: SortKey; when: WhenInfo; asked: number }
   /** Showing nearby results: the hiker can re-sort or pick one. */
-  | { step: 'choosing'; near: string; radiusMiles: number; sort: SortKey; results: NearbyTrail[]; when: WhenInfo };
+  | { step: 'choosing'; near: string; radiusMiles: number; sort: SortKey; results: NearbyTrail[]; when: WhenInfo; filter?: TrailFilter };
 
 export type PlannerAction =
   | { type: 'open'; trailId: string; when: WhenInfo }
@@ -38,7 +38,7 @@ export type PlannerAction =
   | { type: 'ask'; question: string; state: PlannerState }
   | { type: 'give_up'; message: string }
   /** Find named trails within `radiusMiles` of `near`; then call showResults(...). */
-  | { type: 'discover'; near: string; radiusMiles: number; sort: SortKey; when: WhenInfo }
+  | { type: 'discover'; near: string; radiusMiles: number; sort: SortKey; when: WhenInfo; filter?: TrailFilter }
   /** Results re-sorted (or shown for the first time): display `state.results` and say `message`. */
   | { type: 'show'; message: string; state: Extract<PlannerState, { step: 'choosing' }> }
   /** The hiker chose a nearby trail: import it near the town and plan it. */
@@ -64,10 +64,13 @@ export function parsePlace(text: string): string | null {
   let t = (text ?? '')
     .slice(0, 120)
     .replace(/[^A-Za-z .,'-]/g, ' ')
-    .replace(/^\s*(?:(?:it'?s|it is|its|located|somewhere|i think|maybe|the town of|town of|city of|in|near|by|around)\s+)+/i, '')
+    .replace(/^\s*(?:(?:it'?s|it is|its|located|somewhere|i think|maybe|the town of|town of|city of|in|near|by|around|the)\s+)+/i, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/[.,]+$/, '');
+    .replace(/[.,]+$/, '')
+    // "the Worcester area" -> "Worcester" (BUG-034)
+    .replace(/\s+(?:area|region|vicinity|surroundings|neighborhood|neighbourhood)$/i, '')
+    .trim();
   let state: string | null = null;
   for (const [name, abbr] of Object.entries(US_STATES)) {
     const re = new RegExp(`[ ,]+${name}$`, 'i');
@@ -90,6 +93,15 @@ export function parsePlace(text: string): string | null {
 }
 
 /** A trail/park name from a short answer like "it's called Ponkapoag Pond Trail". */
+const WHEN_WORDS = /\b(?:on|this|next|tomorrow|today|tonight|for|in)\b/i;
+const NOT_NAME_WORDS = /\b(i|i'm|im|we|let's|lets|want|wanna|would|could|can|please|help|plan|planning|hike|hiking|trip|find|go|going|somewhere|anything|something|where|what|how|hello|hi|thanks)\b/i;
+/** Short text with no request words: probably just a place name ("Mount Washington"). */
+function looksLikeName(text: string): boolean {
+  const head = (text ?? '').split(WHEN_WORDS)[0].trim();
+  const words = head.split(/\s+/).filter(Boolean);
+  return words.length >= 1 && words.length <= 6 && /[a-z]/i.test(head) && !NOT_NAME_WORDS.test(head);
+}
+
 export function cleanName(text: string): string | null {
   const t = (text ?? '')
     .slice(0, 120)
@@ -124,11 +136,27 @@ export function showResults(
   discover: Extract<PlannerAction, { type: 'discover' }>,
   results: NearbyTrail[],
 ): Extract<PlannerAction, { type: 'show' }> {
-  const sorted = sortTrails(results, discover.sort);
+  const f = discover.filter;
+  const matching = sortTrails(applyFilter(results, f), discover.sort);
+  const base = { step: 'choosing' as const, near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f };
+  if (f && matching.length === 0 && results.length > 0) {
+    // Nothing matches the limits: say so, and offer everything that was found.
+    const all = sortTrails(results, discover.sort);
+    const full = describeResults(all, discover.near, discover.radiusMiles, discover.sort);
+    const prefix = `Here are ${all.length} trail${all.length === 1 ? '' : 's'} within ${discover.radiusMiles} miles of ${discover.near}`;
+    return {
+      type: 'show',
+      message:
+        `I didn't find any ${describeFilter(f, 2)} within ${discover.radiusMiles} miles of ${discover.near}. ` +
+        `Here are all ${all.length} I found` + (full.startsWith(prefix) ? full.slice(prefix.length) : `. ${full}`),
+      state: { ...base, filter: undefined, results: all },
+    };
+  }
+  const message = describeResults(matching, discover.near, discover.radiusMiles, discover.sort);
   return {
     type: 'show',
-    message: describeResults(sorted, discover.near, discover.radiusMiles, discover.sort),
-    state: { step: 'choosing', near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, results: sorted, when: discover.when },
+    message: f ? message.replace(/^Here are (\d+) trails?/, (_m, n) => `Here ${n === '1' ? 'is' : 'are'} ${n} ${describeFilter(f, Number(n))}`) : message,
+    state: { ...base, results: matching },
   };
 }
 
@@ -140,12 +168,12 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     const when = mergeWhen(state.when, whenOf(req));
     const again = parseDiscovery(text);
     if (again?.near && again.near !== state.near) {
-      return { type: 'discover', near: again.near, radiusMiles: again.radiusMiles, sort: again.sort, when };
+      return { type: 'discover', near: again.near, radiusMiles: again.radiusMiles, sort: again.sort, when, filter: again.filter };
     }
     const choice = parseChoice(text, state.results);
     if (choice !== null) return { type: 'pick', trail: state.results[choice], near: state.near, when };
     const sort = parseSort(text);
-    if (sort) return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort, when }, state.results);
+    if (sort) return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort, when, filter: state.filter }, state.results);
     // Not about the list: treat it as a fresh request.
     return respond(IDLE, text, trails, now);
   }
@@ -165,7 +193,7 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     const disc = parseDiscovery(text);
     if (disc) {
       const when = whenOf(req);
-      if (disc.near) return { type: 'discover', near: disc.near, radiusMiles: disc.radiusMiles, sort: disc.sort, when };
+      if (disc.near) return { type: 'discover', near: disc.near, radiusMiles: disc.radiusMiles, sort: disc.sort, when, filter: disc.filter };
       return {
         type: 'ask',
         question: `Which town should I search near? For example, "Needham" or "Wellesley, MA". (I can't use your location yet.)`,
@@ -179,7 +207,8 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     const asked = state.step === 'idle' ? 0 : state.asked;
     if (req.trailId) return { type: 'open', trailId: req.trailId, when };
     // A follow-up answer is usually just the name ("Rocky Ledges"), with no "hike at …" around it.
-    const name = req.searchName ?? (state.step === 'need_trail' ? cleanName(text) : null);
+    // A bare name typed on its own ("Mount Washington") is a name too (BUG-033).
+    const name = req.searchName ?? (state.step === 'need_trail' || looksLikeName(text) ? cleanName(text.split(WHEN_WORDS)[0]) : null);
     if (name) return { type: 'search', name, near: null, when, asked };
     return askOrGiveUp(
       asked,
