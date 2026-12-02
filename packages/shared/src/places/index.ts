@@ -92,6 +92,31 @@ function pick(list: KnownPlace[], state: string | null, key: string): KnownPlace
   );
 }
 
+const DIRECTIONS: Record<string, [number, number, string]> = {
+  north: [1, 0, 'North'], northern: [1, 0, 'Northern'], south: [-1, 0, 'South'], southern: [-1, 0, 'Southern'],
+  east: [0, 1, 'East'], eastern: [0, 1, 'Eastern'], west: [0, -1, 'West'], western: [0, -1, 'Western'],
+  northeast: [0.7, 0.7, 'Northeast'], northeastern: [0.7, 0.7, 'Northeastern'], northwest: [0.7, -0.7, 'Northwest'], northwestern: [0.7, -0.7, 'Northwestern'],
+  southeast: [-0.7, 0.7, 'Southeast'], southeastern: [-0.7, 0.7, 'Southeastern'], southwest: [-0.7, -0.7, 'Southwest'], southwestern: [-0.7, -0.7, 'Southwestern'],
+  central: [0, 0, 'Central'], middle: [0, 0, 'Central'], mid: [0, 0, 'Central'],
+};
+const DIRECTION_WORD = new RegExp(`^(${Object.keys(DIRECTIONS).join('|')})(?: part of| side of)? (.+)$`);
+
+/** "eastern vermont" → the eastern part of the Vermont area: shifted half its radius east, a smaller radius. */
+function partOf(norm: string): KnownPlace | null {
+  const m = DIRECTION_WORD.exec(norm.replace(/^north east/, 'northeast').replace(/^north west/, 'northwest').replace(/^south east/, 'southeast').replace(/^south west/, 'southwest'));
+  if (!m) return null;
+  const rest = m[2].replace(/^the /, '');
+  const base = areas.get(rest) ?? areas.get(normalizePlace(STATE_FULL[STATE_NAMES[rest]] ?? ''));
+  if (!base || base.kind !== 'area' || !base.radiusMiles) return null;
+  const [dn, de, word] = DIRECTIONS[m[1]];
+  const shift = (base.radiusMiles * 0.5) / 69; // degrees of latitude
+  const lat = base.lat + dn * shift;
+  const lng = base.lng + (de * shift) / Math.cos((base.lat * Math.PI) / 180);
+  const name = `${word} ${base.name.replace(/ State$/, '')}`;
+  return { name, state: base.state, lat, lng, kind: 'area', radiusMiles: Math.max(20, Math.round(base.radiusMiles * 0.6)), vague: true, label: `${name}, ${base.state}` };
+}
+const STATE_FULL: Record<string, string> = { MA: 'Massachusetts', NH: 'New Hampshire', VT: 'Vermont', ME: 'Maine', CT: 'Connecticut', RI: 'Rhode Island', NY: 'New York State' };
+
 function editDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -119,6 +144,10 @@ export function resolvePlace(text: string, opts: { fuzzy?: boolean } = {}): Know
   // Whole phrase first: "Western New York" is a region, not the town of Western, NY.
   const whole = areas.get(norm) ?? areas.get(norm.replace(/ (area|region)$/, '')); // "Lakes Region" is the area's own name
   if (whole) return whole;
+  // "eastern Vermont", "southwest Maine", "central Mass": that part of a state or region
+  // (BUG-037: "western Connecticut" used to become the town of Western, NY).
+  const part = partOf(norm.replace(/ (area|region)$/, ''));
+  if (part) return part;
   const [base, state] = splitState(norm);
   norm = base.replace(/ (area|region|vicinity|surroundings)$/, '').trim();
   if (!norm) return null;

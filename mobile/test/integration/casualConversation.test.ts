@@ -65,6 +65,15 @@ const SINGLE: [string, Want][] = [
   ['Franconia Notch tomorrow?', D('Franconia Notch, NH')],
   ['a hike in Hope Maine', D('Hope, ME')], // a real town that's also a word: fine when it's clearly the place
   ['near Union New Hampshire', D('Union, NH')],
+  // A direction + a state or region: that part of it (Ironhide: BUG-037: "western Connecticut" was "Western, NY")
+  ["let's find something in eastern Vermont", D('Eastern Vermont, VT')],
+  ['hikes in Eastern Vermont', D('Eastern Vermont, VT')],
+  ['trails in northern Massachusetts', D('Northern Massachusetts, MA')],
+  ['anything in western Connecticut under 5 miles', D('Western Connecticut, CT', { maxMiles: 5 })],
+  ['something in central Maine', D('Central Maine, ME')],
+  ['hikes in east Vermont', D('East Vermont, VT')],
+  ['eastern Vermont', D('Eastern Vermont, VT')],
+  ['somewhere in southwest New Hampshire', D('Southwest New Hampshire, NH')],
   // With how hard / how long, in everyday words
   ['something chill near Concord New Hampshire', D('Concord, NH', { difficulty: 'easy' })],
   ['need a tough one in the Catskills', D('Catskills, NY', { difficulty: 'hard' })],

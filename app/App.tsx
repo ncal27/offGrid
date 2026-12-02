@@ -1246,6 +1246,16 @@ export default function App() {
     const r = new BrowserSpeechRecognition();
     r.lang = 'en-US';
     r.interimResults = true;
+    // Keep listening through natural pauses ("let's find something… in eastern Vermont"):
+    // stop after ~3 s of silence, when "■ Done" is pressed, or after a minute.
+    r.continuous = true;
+    const SILENCE_MS = 3000;
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    const quietFor = () => {
+      clearTimeout(silence);
+      silence = setTimeout(() => r.stop(), SILENCE_MS);
+    };
+    const cap = setTimeout(() => r.stop(), 60_000);
     // Speaking again ADDS to what's already in the box (BUG-023); results after "Plan it" are ignored (BUG-029).
     dictation.current.start(planText);
     recognizer.current = r;
@@ -1262,18 +1272,22 @@ export default function App() {
       const heard = done ? pickBestTranscript(Array.from({ length: most }, (_, k) => guess(k)), trails ?? []) : guess(0);
       const next = dictation.current.result(heard);
       if (next !== null) setPlanText(next);
+      quietFor(); // still talking: wait for the next pause
     };
-    r.onend = () => {
+    const finish = () => {
+      clearTimeout(silence);
+      clearTimeout(cap);
       dictation.current.stop();
       setListening(false);
     };
-    r.onerror = () => {
-      dictation.current.stop();
-      setListening(false);
-    };
+    r.onend = finish;
+    r.onerror = finish;
     setListening(true);
     r.start();
+    quietFor();
   };
+  /** "■ Done": stop listening now (what was heard stays in the box). */
+  const stopListening = () => recognizer.current?.stop?.();
 
   // In a browser, closing the tab would erase downloads and unsent changes: ask first.
   useEffect(() => {
@@ -1627,7 +1641,7 @@ export default function App() {
               />
               <View style={styles.row}>
                 {BrowserSpeechRecognition && (
-                  <Button title={listening ? 'Listening…' : '🎤 Speak'} kind="secondary" onPress={listen} disabled={offline || listening} />
+                  <Button title={listening ? '■ Done (listening…)' : '🎤 Speak'} kind={listening ? 'selected' : 'secondary'} onPress={listening ? stopListening : listen} disabled={offline} />
                 )}
                 <Button
                   title={plannerState.step === 'idle' ? 'Plan it' : 'Answer'}

@@ -42,6 +42,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-034 | `mobile/test/integration/trailDiscovery.test.ts` ("understands the place even with 'the … area'"), shown to fail before the fix |
 | BUG-035 | `mobile/test/integration/trailDiscovery.test.ts` ("understands regions and whole states"), shown to fail before the fix (got "Western, NY") |
 | BUG-036 | `mobile/test/integration/tripPlannerDialog.test.ts` ("let's find something in Western Massachusetts…"), shown to fail before the fix |
+| BUG-037 | `mobile/test/integration/casualConversation.test.ts` ("a direction + a state or region" cases), shown to fail before the fix (got "Western, NY", and trail searches for "Eastern Vermont") |
 
 ## Review log
 
@@ -57,6 +58,19 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-037 — "western Connecticut" became the town of Western, NY; "eastern Vermont" wasn't understood
+
+- **Severity:** Medium (reported by the project lead: "not understanding things like Eastern Vermont").
+- **Where:** `resolvePlace` in `packages/shared/src/places/index.ts`.
+- **What happened:** only named regions ("Western New York") were known.
+  "western Connecticut" fell through to the town of Western, NY; "hikes in
+  Eastern Vermont" was searched as a trail name; "eastern Vermont" became
+  all of Vermont.
+- **Fix:** any direction (north/south/east/west, the in-betweens, central)
+  plus a state or region is that part of it: centred half its radius in
+  that direction, with a smaller radius, and treated as a vague region.
+  Checked before the state is split off, so a same-named town can't win.
 
 ### BUG-036 — "let's find something in Western Massachusetts, medium, less than 12 miles" asked "what's the park called?"
 

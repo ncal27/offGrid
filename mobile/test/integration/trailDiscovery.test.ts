@@ -184,3 +184,12 @@ describe('Use case: parks listed while the trail search is down', () => {
     expect(shown.message).toMatch(/^Here is 1 park within 10 miles of Pittsfield, MA.*Pleasant Valley Sanctuary: a park, I'll map a loop and rate it when you pick it/);
   });
 });
+
+describe('Use case: "eastern Vermont", "southern Maine": part of a state', () => {
+  it('places the search in that part of the state, with a regional radius', () => {
+    const vt = parseDiscovery('hikes in Vermont')!;
+    const east = parseDiscovery('hikes in eastern Vermont')!;
+    expect(east).toMatchObject({ near: 'Eastern Vermont, VT', sort: 'longest' });
+    expect(east.radiusMiles).toBeLessThan(vt.radiusMiles);
+  });
+});
