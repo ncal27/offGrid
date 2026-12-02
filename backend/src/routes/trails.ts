@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { isSafeId } from '@offgrid/shared';
 import { addImportedTrail, getTrailById, getTrailVersion, searchTrails, toSummary, updateImportedTrail } from '../services/trailService';
-import { elevationAlong } from '../services/elevationService';
+import { elevationAlong, elevationGrid } from '../services/elevationService';
+import { mapBoxFor, mapContextFor } from '../services/mapContext';
 import { difficultyFromElevation, hikingMinutes } from '@offgrid/shared';
 import { importTrailByName } from '../services/osmImportService';
 import { findNearbyTrails } from '../services/osmNearbyService';
@@ -94,11 +95,15 @@ trailsRouter.post('/import', async (req, res, next) => {
     // In parallel, never blocking the import:
     //  - photos taken near the trail (Wikimedia Commons): preview + "Where am I?" references;
     //  - its real climb (USGS elevation), so it's rated easy/moderate/hard like the featured trails.
-    const [photos, elevation] = await Promise.all([
+    //  - the land around it (elevation grid + ponds, streams, roads) for a real map, offline.
+    const [photos, elevation, terrain, context] = await Promise.all([
       getAllPhotosForTrail(id).length === 0 ? findTrailPhotos(trail) : Promise.resolve([]),
       trail.difficulty ? Promise.resolve(null) : elevationAlong(trail.routeLine),
+      trail.terrain ? Promise.resolve(null) : elevationGrid(mapBoxFor(trail), 20, 20),
+      trail.context ? Promise.resolve(null) : mapContextFor(trail),
     ]);
     if (photos.length) addOfficialPhotos(id, photos);
+    if (terrain || context) trail = updateImportedTrail(id, { ...(terrain ? { terrain } : {}), ...(context ? { context } : {}) }) ?? trail;
     if (elevation) {
       const rating = difficultyFromElevation(trail.distanceMeters, elevation.gainMeters);
       trail =

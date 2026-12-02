@@ -16,3 +16,4 @@ export * from './tripPlannerDialog';
 export * from './trailDiscovery';
 export * from './appSupport';
 export * from './hikeTracker';
+export * from './terrain';

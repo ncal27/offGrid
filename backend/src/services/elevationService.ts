@@ -1,4 +1,4 @@
-import { ElevationPoint, LatLng } from '@offgrid/shared';
+import { ElevationPoint, LatLng, TerrainGrid } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 
 /**
@@ -17,6 +17,7 @@ export type ElevationFetcher = (points: LatLng[]) => Promise<number[]>;
 const defaultFetcher: ElevationFetcher = async (points) => {
   const out: number[] = [];
   for (let k = 0; k < points.length; k += 100) {
+    if (k) await new Promise((r) => setTimeout(r, 1050)); // the free service allows about 1 request per second
     const batch = points.slice(k, k + 100);
     const res = await fetch(`${ELEVATION_URL}?locations=${batch.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('|')}`, {
       headers: { 'User-Agent': 'OffGrid-student-project/1.0' },
@@ -79,6 +80,33 @@ export async function elevationAlong(line: LatLng[]): Promise<{ gainMeters: numb
     };
   } catch (e) {
     console.warn(`[Elevation] ${String((e as Error)?.message ?? e).slice(0, 100)}`);
+    return null;
+  }
+}
+
+/**
+ * Elevations on a rows × cols grid over a box (for contour lines and relief
+ * shading on the map). Null if the service doesn't answer (the map just has no relief).
+ */
+export async function elevationGrid(
+  box: { south: number; west: number; north: number; east: number },
+  rows = 20,
+  cols = 20,
+): Promise<TerrainGrid | null> {
+  if (process.env.OFFGRID_ELEVATION === 'off' && fetcher === defaultFetcher) return null;
+  const points: LatLng[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      points.push({ lat: box.north - (r * (box.north - box.south)) / (rows - 1), lng: box.west + (c * (box.east - box.west)) / (cols - 1) });
+    }
+  }
+  try {
+    const elev = await fetcher(points);
+    if (elev.length !== points.length || elev.some((e) => !Number.isFinite(e) || e < -100 || e > 9000)) throw new Error('unexpected answer');
+    const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+    return { south: r6(box.south), west: r6(box.west), north: r6(box.north), east: r6(box.east), rows, cols, elevations: elev.map((e) => Math.round(e * 10) / 10), source: 'USGS 3DEP 10 m via OpenTopoData' };
+  } catch (e) {
+    console.warn(`[Elevation] grid: ${String((e as Error)?.message ?? e).slice(0, 100)}`);
     return null;
   }
 }

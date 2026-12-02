@@ -521,7 +521,7 @@ export function _setMapFetcherForTests(f: MapFetcher | null): void {
  * than 50,000 points (busy mountains), so then it's asked again in four
  * tiles, and those split again if needed (at most 16 requests), merged.
  */
-async function fetchMapArea(box: BBox, depth = 0): Promise<OsmElement[]> {
+export async function fetchMapArea(box: BBox, depth = 0): Promise<OsmElement[]> {
   try {
     const data = await mapFetcher([box.west, box.south, box.east, box.north].map((v) => v.toFixed(5)).join(','));
     return (Array.isArray(data?.elements) ? data.elements : []).slice(0, 200_000) as OsmElement[];

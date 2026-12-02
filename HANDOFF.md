@@ -32,6 +32,8 @@ see `AGENTS.md`.
   reference photos with credits. Rebuild the data with `npm run data:blue-hills`
   (needs internet; uses OpenStreetMap and Wikimedia Commons politely).
 
+![Terrain: Mount Wachusett](docs/img/terrain-wachusett.png) ![Terrain: Walden Pond](docs/img/terrain-walden.png)
+
 ![Blue Hills map](docs/img/blue-hills-map.png) ![Seasonal photos](docs/img/blue-hills-photos.png) ![Photo credit](docs/img/blue-hills-photo-credit.png)
 
 ## Class demo run-sheet (Dec 9)

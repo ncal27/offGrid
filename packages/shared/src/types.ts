@@ -26,6 +26,32 @@ export interface Waypoint {
   kind?: WaypointKind;
 }
 
+/**
+ * A grid of elevations (metres) over a box around the trail, row 0 = north edge,
+ * column 0 = west edge, row-major. From the USGS 10 m terrain model (3DEP).
+ */
+export interface TerrainGrid {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  rows: number;
+  cols: number;
+  elevations: number[];
+  source: string;
+}
+
+/** Map surroundings, simplified (a few dozen points per feature). */
+export interface MapContext {
+  /** Ponds, lakes, reservoirs, wide rivers: closed outlines. */
+  water: LatLng[][];
+  /** Streams, brooks, rivers: lines. */
+  streams: LatLng[][];
+  /** Roads (not footpaths): lines. */
+  roads: LatLng[][];
+  parking: LatLng[];
+}
+
 /** A side trail / fork connecting to the main route (e.g. the paths around Great Blue Hill). */
 export interface TrailBranch {
   id: string;
@@ -109,6 +135,10 @@ export interface Trail extends TrailSummary {
   branches?: TrailBranch[];
   waypoints: Waypoint[];
   elevationProfile: ElevationPoint[];
+  /** Elevation around the trail (for contours and relief shading on the map), saved for offline use. */
+  terrain?: TerrainGrid;
+  /** What's around the trail on the map: ponds and lakes, streams, roads, parking. */
+  context?: MapContext;
   /** Increments whenever the official trail data changes, so devices can tell a downloaded package is stale. */
   version: number;
 }

@@ -2,7 +2,7 @@ import request from 'supertest';
 import { difficultyFromElevation } from '@offgrid/shared';
 import { createApp } from '../../src/app';
 import { _resetForTests as resetTrails } from '../../src/services/trailService';
-import { _setOverpassFetcherForTests, OverpassWay } from '../../src/services/osmImportService';
+import { _setMapFetcherForTests, _setOverpassFetcherForTests, OverpassWay } from '../../src/services/osmImportService';
 import { _setElevationFetcherForTests } from '../../src/services/elevationService';
 
 /**
@@ -58,4 +58,36 @@ describe('Use case: live-added trails get a real difficulty rating', () => {
     expect(res.body.elevationGainMeters).toBe(0);
     warn.mockRestore();
   });
+
+  it('saves the land around it for the map: an elevation grid, ponds, streams and roads', async () => {
+    _setElevationFetcherForTests(async (points) => points.map((p) => 100 + (p.lat - 42.3) * 5000)); // rising to the north
+    process.env.OFFGRID_MAP_CONTEXT = 'on';
+    _setMapFetcherForTests(async () => ({
+      elements: [
+        { type: 'node', id: 1, lat: 42.31, lon: -71.302 }, { type: 'node', id: 2, lat: 42.312, lon: -71.302 },
+        { type: 'node', id: 3, lat: 42.312, lon: -71.304 }, { type: 'node', id: 4, lat: 42.31, lon: -71.304 },
+        { type: 'way', id: 10, nodes: [1, 2, 3, 4, 1], tags: { natural: 'water', name: 'Mill Pond' } },
+        { type: 'way', id: 11, nodes: [1, 3], tags: { waterway: 'stream' } },
+        { type: 'way', id: 12, nodes: [2, 4], tags: { highway: 'residential' } },
+        { type: 'way', id: 13, nodes: [1, 2], tags: { highway: 'path' } }, // a footpath isn't a road
+        { type: 'node', id: 5, lat: 42.305, lon: -71.3, tags: { amenity: 'parking' } },
+      ],
+    }));
+    try {
+      const res = await request(app).post('/trails/import').send({ query: 'Steep Ridge' });
+      const { trail } = (await request(app).post(`/trails/${res.body.id}/package`).send({})).body;
+      expect(trail.terrain).toMatchObject({ rows: 20, cols: 20 });
+      expect(trail.terrain.elevations).toHaveLength(400);
+      expect(trail.terrain.north).toBeGreaterThan(42.339); // covers the trail with a margin
+      expect(trail.terrain.south).toBeLessThan(42.3);
+      expect(trail.context.water).toHaveLength(1);
+      expect(trail.context.streams).toHaveLength(1);
+      expect(trail.context.roads).toHaveLength(1);
+      expect(trail.context.parking).toEqual([{ lat: 42.305, lng: -71.3 }]);
+    } finally {
+      process.env.OFFGRID_MAP_CONTEXT = 'off';
+      _setMapFetcherForTests(null);
+    }
+  });
 });
+

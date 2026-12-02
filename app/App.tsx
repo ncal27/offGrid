@@ -16,7 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Svg, { Circle, G, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 // Types only (erased at build time), so the app shares the backend contract
 // without bundling anything from outside this folder.
 import type {
@@ -37,6 +37,7 @@ import { afterSearchNotFound, IDLE, pickBestTranscript, PlannerAction, PlannerSt
 import { formatMinutes, miles, SortKey } from '../mobile/src/core/trailDiscovery';
 import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor } from '../mobile/src/core/appSupport';
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
+import { cellShade, contourInterval, contourSegments, gridPoint, gridRange, profileOf, shadedReliefColor } from '../mobile/src/core/terrain';
 import { EmergencyScreen, HikePanel, TellAFriend, useHike, WeatherCard } from './hike';
 import { BRAND, Logo } from './Logo';
 
@@ -334,9 +335,71 @@ function RouteMap({
 
   const zoomBy = (f: number) => setView((v) => clampView({ ...v, zoom: v.zoom * f }));
 
+  // The land: relief shading + contours from the saved elevation grid, and the surroundings.
+  const [showTerrain, setShowTerrain] = useState(true);
+  const land = useMemo(() => {
+    const t = pkg.trail.terrain;
+    const cells: { x: number; y: number; w: number; h: number; fill: string }[] = [];
+    let contours: { x1: number; y1: number; x2: number; y2: number; index: boolean }[] = [];
+    let intervalFt = 0;
+    if (t && t.rows > 1 && t.cols > 1) {
+      const { min, max } = gridRange(t);
+      for (let r = 0; r < t.rows - 1; r++) {
+        for (let c = 0; c < t.cols - 1; c++) {
+          const e = (t.elevations[r * t.cols + c] + t.elevations[r * t.cols + c + 1] + t.elevations[(r + 1) * t.cols + c] + t.elevations[(r + 1) * t.cols + c + 1]) / 4;
+          const a = toXY(gridPoint(t, r, c));
+          const b = toXY(gridPoint(t, r + 1, c + 1));
+          cells.push({ x: a.x, y: a.y, w: b.x - a.x + 0.4, h: b.y - a.y + 0.4, fill: shadedReliefColor(e, min, max, cellShade(t, r, c)) });
+        }
+      }
+      const interval = contourInterval(min, max);
+      intervalFt = Math.round(interval * 3.28084);
+      contours = contourSegments(t, interval).map((sgm) => {
+        const a = toXY(sgm.a);
+        const b = toXY(sgm.b);
+        return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, index: sgm.index };
+      });
+    }
+    const ctx = pkg.trail.context;
+    const path = (pts: LatLng[]) => pts.map((q) => { const p = toXY(q); return `${p.x},${p.y}`; }).join(' ');
+    return {
+      cells,
+      contours,
+      intervalFt,
+      water: (ctx?.water ?? []).map(path),
+      streams: (ctx?.streams ?? []).map(path),
+      roads: (ctx?.roads ?? []).map(path),
+      parking: (ctx?.parking ?? []).map(toXY),
+    };
+  }, [pkg, toXY]);
+
   return (
     <View style={styles.mapWrap}>
       <Svg width="100%" height={MAP_H} viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}>
+        {showTerrain && (
+          <G>
+            {land.cells.map((c, i) => (
+              <Rect key={`t${i}`} x={c.x} y={c.y} width={c.w} height={c.h} fill={c.fill} />
+            ))}
+            {land.water.map((d, i) => (
+              <Polygon key={`w${i}`} points={d} fill="#a9d2ef" stroke="#7fb3dc" strokeWidth={0.8 / z} />
+            ))}
+            {land.contours.map((l, i) => (
+              <Line key={`c${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="#9c7b5b" strokeOpacity={l.index ? 0.75 : 0.4} strokeWidth={(l.index ? 1 : 0.5) / z} />
+            ))}
+            {land.streams.map((d, i) => (
+              <Polyline key={`s${i}`} points={d} fill="none" stroke="#6aa7d8" strokeWidth={1 / z} />
+            ))}
+            {land.roads.map((d, i) => (
+              <Polyline key={`r${i}`} points={d} fill="none" stroke="#9e958a" strokeWidth={1.6 / z} strokeOpacity={0.8} />
+            ))}
+            {land.parking.map((p, i) => (
+              <SvgText key={`p${i}`} x={p.x} y={p.y + 3 / z} fontSize={8 / z} fontWeight="bold" fill="#1565c0" textAnchor="middle">
+                P
+              </SvgText>
+            ))}
+          </G>
+        )}
         {branches.map((b) => (
           <Polyline
             key={b.id}
@@ -444,7 +507,52 @@ function RouteMap({
         <Pressable accessibilityLabel="Show whole trail" style={styles.zoomBtn} onPress={() => setView(FIT)}>
           <Text style={[styles.zoomText, { fontSize: 13 }]}>Fit</Text>
         </Pressable>
+        {(land.cells.length > 0 || land.water.length > 0) && (
+          <Pressable accessibilityLabel={showTerrain ? 'Hide terrain' : 'Show terrain'} style={styles.zoomBtn} onPress={() => setShowTerrain((v) => !v)}>
+            <Text style={[styles.zoomText, { fontSize: 11 }]}>{showTerrain ? '⛰ on' : '⛰ off'}</Text>
+          </Pressable>
+        )}
       </View>
+      {showTerrain && land.intervalFt > 0 && (
+        <Text style={styles.mapLegend}>Contours every {land.intervalFt} ft · shading: green low → brown high · blue: water</Text>
+      )}
+    </View>
+  );
+}
+
+/** The hike's ups and downs, with the high and low points, and where you are during a hike. */
+function ElevationProfile({ pkg, doneMeters }: { pkg: TripPackage; doneMeters: number | null }) {
+  const prof = useMemo(() => profileOf(pkg.trail.elevationProfile), [pkg]);
+  if (!prof || prof.max - prof.min < 1) return null;
+  const W = 320, H = 86, L = 34, B = 16, T = 6;
+  const ft = (m: number) => Math.round(m * 3.28084);
+  const x = (d: number) => L + (d / prof.length) * (W - L - 4);
+  const y = (e: number) => T + (1 - (e - prof.min) / (prof.max - prof.min)) * (H - T - B);
+  const line = prof.points.map((p) => `${x(p.d)},${y(p.e)}`).join(' ');
+  const area = `${x(0)},${H - B} ${line} ${x(prof.length)},${H - B}`;
+  const top = prof.points.reduce((a, b) => (b.e > a.e ? b : a));
+  const here = doneMeters !== null ? Math.min(prof.length, (doneMeters / Math.max(1, pkg.trail.distanceMeters)) * prof.length) : null;
+  const miles = prof.length / 1609.344;
+  return (
+    <View accessibilityLabel="Elevation profile">
+      <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+        <Polygon points={area} fill="#d9e8d3" />
+        <Polyline points={line} fill="none" stroke="#2e7d4f" strokeWidth={1.6} />
+        <SvgText x={L - 4} y={y(prof.max) + 4} fontSize={9} fill="#5d6f64" textAnchor="end">{ft(prof.max)} ft</SvgText>
+        <SvgText x={L - 4} y={y(prof.min)} fontSize={9} fill="#5d6f64" textAnchor="end">{ft(prof.min)} ft</SvgText>
+        <Circle cx={x(top.d)} cy={y(top.e)} r={2.5} fill="#8d6e63" />
+        <SvgText x={x(0)} y={H - 3} fontSize={9} fill="#5d6f64">start</SvgText>
+        <SvgText x={W - 4} y={H - 3} fontSize={9} fill="#5d6f64" textAnchor="end">{miles.toFixed(1)} mi</SvgText>
+        {here !== null && (
+          <G>
+            <Line x1={x(here)} y1={T} x2={x(here)} y2={H - B} stroke="#1e88e5" strokeWidth={1.2} strokeDasharray="3,2" />
+            <Circle cx={x(here)} cy={y(prof.points.reduce((a, b) => (Math.abs(b.d - here) < Math.abs(a.d - here) ? b : a)).e)} r={3.5} fill="#1e88e5" stroke="#fff" strokeWidth={1.5} />
+          </G>
+        )}
+      </Svg>
+      <Text style={styles.meta}>
+        Elevation: {ft(prof.min)}–{ft(prof.max)} ft · climb +{ft(pkg.trail.elevationGainMeters)} ft
+      </Text>
     </View>
   );
 }
@@ -1623,6 +1731,7 @@ export default function App() {
                   setError('');
                 }}
               />
+              <ElevationProfile pkg={pkg} doneMeters={hiking.hike?.trailId === pkg.trailId ? hiking.hike?.progress?.doneMeters ?? null : null} />
               <Text style={styles.meta}>
                 Drag to move, +/− to zoom. Tap a place to see its photos; tap any trail to report a hazard.
                 {pkg.trail.branches?.length ? ` Dashed lines are side trails (${pkg.trail.branches.length}).` : ''}
@@ -1824,6 +1933,7 @@ const styles = StyleSheet.create({
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 10, flexShrink: 1 },
   hikeOnBanner: { backgroundColor: '#e3f1e8', borderColor: '#2e7d4f', borderWidth: 1, borderRadius: 12, marginHorizontal: 16, marginTop: 10, padding: 12, gap: 8 },
   hikeOnText: { fontWeight: '800', color: '#1b3a2a' },
+  mapLegend: { position: 'absolute', left: 8, bottom: 4, fontSize: 9, color: '#4f5b52', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 4, borderRadius: 4 },
   sosBtn: { backgroundColor: '#c62828', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12 },
   sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },

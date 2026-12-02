@@ -31,6 +31,8 @@ import { stitchWays } from '../src/services/osmImportService';
 import { geosearchParams, photosFromCommons } from '../src/services/trailPhotoService';
 import { haversineDistanceMeters } from '../src/geo';
 import { OsmElement, PathGraph } from '../src/services/pathNetwork';
+import { contextFromElements, mapBoxFor } from '../src/services/mapContext';
+import { elevationGrid } from '../src/services/elevationService';
 
 const UA = 'OffGrid-student-project/1.0 (class demo)';
 const OUT_DIR = join(__dirname, '..', 'src', 'data', 'featured');
@@ -336,6 +338,12 @@ async function build(spec: Spec): Promise<{ trail: Trail; photos: LandmarkPhoto[
     version: (kept?.trail.version ?? 0) + 1,
   };
 
+  // The land around it for the map (offline): a 32 x 32 elevation grid, and ponds, streams, roads, parking.
+  const box = mapBoxFor(trail);
+  const terrain = await elevationGrid(box, 32, 32);
+  if (terrain) trail.terrain = terrain;
+  trail.context = contextFromElements(elements, box);
+
   // Photos: keep Blue Hills' curated set; otherwise Commons photos near each place.
   let photos: LandmarkPhoto[];
   if (kept) photos = kept.photos;
@@ -362,11 +370,12 @@ async function build(spec: Spec): Promise<{ trail: Trail; photos: LandmarkPhoto[
     console.log(
       `${trail.name}: ${(trail.distanceMeters / 1609.344).toFixed(1)} mi, +${Math.round(trail.elevationGainMeters * 3.28084)} ft, ` +
         `${trail.difficulty} (score ${trail.difficultyScore}), ~${trail.estimatedMinutes} min, ${trail.branches!.length} side trails, ` +
-        `${trail.waypoints.length} places, ${photos.length} photos ${JSON.stringify(seasons)}`,
+        `${trail.waypoints.length} places, ${photos.length} photos ${JSON.stringify(seasons)}, terrain ${trail.terrain ? `${trail.terrain.rows}x${trail.terrain.cols}` : 'none'}, ` +
+        `map: ${trail.context?.water.length ?? 0} water, ${trail.context?.streams.length ?? 0} streams, ${trail.context?.roads.length ?? 0} roads`,
     );
     writeFileSync(
       join(OUT_DIR, `${trail.id}.json`),
-      JSON.stringify({ generatedAt: new Date().toISOString(), sources: ['© OpenStreetMap contributors (ODbL)', 'Elevation: USGS 3DEP 10 m via OpenTopoData', 'Wikimedia Commons (individual licences per photo)'], trail, photos }, null, 1) + '\n',
+      JSON.stringify({ generatedAt: new Date().toISOString(), sources: ['© OpenStreetMap contributors (ODbL)', 'Elevation and terrain: USGS 3DEP 10 m via OpenTopoData', 'Wikimedia Commons (individual licences per photo)'], trail, photos }, null, 1) + '\n',
     );
   }
 })().catch((e) => {
