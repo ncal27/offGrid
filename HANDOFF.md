@@ -49,7 +49,8 @@ see `AGENTS.md`.
    closer?". If the trail search is down, it lists parks and state forests
    instead and maps a loop through the one you pick. Type each into
    **Add a trail**. Each appears in the list with its distance.
-3. Open one: it downloads and draws the route.
+3. Open one: it downloads and draws the route. Don't like it? **← Plan a
+   different hike** (top of the page) goes back to the planner.
 4. Tap the trail to report a hazard, then press **Demo: simulate another
    hiker** a few times and watch confidence climb (very low, low, medium).
 5. **Plan by voice:** tap 🎤 Speak (browser) or the keyboard's mic (phone)

@@ -886,6 +886,33 @@ export default function App() {
     setPlanText('');
   };
 
+  /**
+   * Leave the trail page and start planning again, e.g. after looking at a route you
+   * don't like. The download stays (✓ in the list) and a hike in progress keeps running.
+   */
+  const scrollRef = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  const backToPlanning = () => {
+    setOpenTrailId(null);
+    setPicked(null);
+    setPlaceId(null);
+    setStatus('');
+    setError('');
+    setFriendFor(null);
+    resetPlanner();
+    setScrollToTop((n) => n + 1); // scrolled once the planning page has rendered (effect below)
+  };
+  const [scrollToTop, setScrollToTop] = useState(0);
+  useEffect(() => {
+    if (!scrollToTop) return;
+    scrollRef.current?.scrollTo({ y: 0, animated: false }); // phones
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      // In browsers the ref isn't passed through, so scroll the element itself (testID → data-testid).
+      const el = document.querySelector('[data-testid="main-scroll"]');
+      if (el) el.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+  }, [scrollToTop]);
+
   /** Downloads the chosen trail and its photos, sets the season, and confirms. */
   const finishPlan = async (trailId: string, name: string, when: WhenInfo) => {
     setStatus(`Planning ${name}: downloading the trail, photos and forecast…`);
@@ -1293,7 +1320,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView ref={scrollRef as never} testID="main-scroll" contentContainerStyle={{ paddingBottom: 40 }}>
         {header}
 
         {offline && (
@@ -1323,6 +1350,15 @@ export default function App() {
         {!!error && <Text style={styles.error}>{error}</Text>}
         {!!status && <Text style={styles.status}>{status}</Text>}
 
+
+        {!pkg && hiking.hike && !hiking.hike.summary && (
+          <View style={styles.hikeOnBanner} accessibilityLabel="Hike in progress">
+            <Text style={styles.hikeOnText}>
+              🥾 Hike in progress: {packages[hiking.hike.trailId]?.trail.name ?? 'your trail'}
+            </Text>
+            <Button title="Return to hike" onPress={() => setOpenTrailId(hiking.hike!.trailId)} />
+          </View>
+        )}
 
         {!pkg && (
           <>
@@ -1484,6 +1520,16 @@ export default function App() {
           </>
         )}
 
+        {/* Always at the top of a trail page: don't like this route? plan another. */}
+        {pkg && (
+          <View style={styles.backBar}>
+            <Button title="← Plan a different hike" kind="secondary" onPress={backToPlanning} />
+            <Text style={styles.meta} numberOfLines={1}>
+              {pkg.trail.name}
+            </Text>
+          </View>
+        )}
+
         {pkg && readiness && readiness.trailId === pkg.trailId && !readiness.dismissed && (() => {
           const r = readinessFor(readiness.report);
           return (
@@ -1525,6 +1571,7 @@ export default function App() {
                   <Button title="Retry missing photos" onPress={() => openTrail(pkg.trailId)} />
                 )}
                 <Button title="Got it" kind="secondary" onPress={() => setReadiness({ ...readiness, dismissed: true })} />
+                <Button title="Plan a different hike" kind="secondary" onPress={backToPlanning} />
               </View>
             </View>
           );
@@ -1580,16 +1627,7 @@ export default function App() {
                 Drag to move, +/− to zoom. Tap a place to see its photos; tap any trail to report a hazard.
                 {pkg.trail.branches?.length ? ` Dashed lines are side trails (${pkg.trail.branches.length}).` : ''}
               </Text>
-              <Button
-                title="← All trails"
-                kind="secondary"
-                onPress={() => {
-                  setOpenTrailId(null);
-                  setPicked(null);
-                  setPlaceId(null);
-                  setStatus('');
-                }}
-              />
+              <Button title="← Plan a different hike" kind="secondary" onPress={backToPlanning} />
             </View>
 
             {picked && (
@@ -1783,6 +1821,9 @@ const styles = StyleSheet.create({
   demoNetText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   demoNetSub: { color: '#cfe3d6', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   readyNote: { fontSize: 14, fontWeight: '700', color: '#2e7d4f' },
+  backBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 10, flexShrink: 1 },
+  hikeOnBanner: { backgroundColor: '#e3f1e8', borderColor: '#2e7d4f', borderWidth: 1, borderRadius: 12, marginHorizontal: 16, marginTop: 10, padding: 12, gap: 8 },
+  hikeOnText: { fontWeight: '800', color: '#1b3a2a' },
   sosBtn: { backgroundColor: '#c62828', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12 },
   sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },
