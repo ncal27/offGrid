@@ -138,3 +138,14 @@ describe('Use case: only real photos count as "saved on this device" (Ironhide: 
     expect(blob.size).toBe(8);
   });
 });
+
+describe('Use case: the checklist says how detailed the map is', () => {
+  const base = { trailName: 'Quiet Brook', places: 3, sideTrails: 0, photosSaved: 0, photosTotal: 0, matchablePlaces: 0, hazards: 0, checkedAt: new Date(2026, 11, 2, 10, 0) };
+  const mapLine = (mapDetail: 'terrain' | 'heights' | 'simple') => readinessFor({ ...base, mapDetail }).items.find((i) => /map/i.test(i.text) && !/^Trail map/.test(i.text))!;
+  it('describes a full terrain map, a height-coloured line, or a simple map; none of them blocks "ready"', () => {
+    expect(mapLine('terrain').text).toBe('Terrain map: contours, relief and water');
+    expect(mapLine('heights').text).toBe('Simple map, trail coloured by height (no terrain data for this trail yet)');
+    expect(mapLine('simple').text).toBe('Simple map with scale and north arrow (no terrain data for this trail yet)');
+    expect(readinessFor({ ...base, mapDetail: 'simple' }).ready).toBe(true);
+  });
+});

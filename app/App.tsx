@@ -373,9 +373,48 @@ function RouteMap({
     };
   }, [pkg, toXY]);
 
+  // Always: how far is far (scale bar) and which way is north. Without terrain data,
+  // a map-paper grid, and the trail coloured by height when its profile is known.
+  const metersPerUnit = useMemo(() => {
+    const p0 = pkg.trail.routeLine[0];
+    const a = toXY(p0);
+    const b = toXY({ lat: p0.lat + 0.01, lng: p0.lng });
+    return 1113.2 / Math.max(1e-6, Math.abs(a.y - b.y));
+  }, [pkg, toXY]);
+  const heightLine = useMemo(() => {
+    const prof = pkg.trail.elevationProfile;
+    if (pkg.trail.terrain || prof.length < 2) return [];
+    const es = prof.map((q) => q.elevationMeters);
+    const lo = Math.min(...es), hi = Math.max(...es);
+    return prof.slice(1).map((q, i) => {
+      const a = toXY(prof[i]);
+      const b = toXY(q);
+      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, color: shadedReliefColor((prof[i].elevationMeters + q.elevationMeters) / 2, lo, hi, 0.25) };
+    });
+  }, [pkg, toXY]);
+  const scale = useMemo(() => {
+    const target = (70 / z) * metersPerUnit; // a bar about 70 px long
+    const nice = [15.24, 30.48, 76.2, 152.4, 160.9, 402.3, 804.7, 1609.3, 3218.7, 8046.7, 16093]; // 50/100/250/500 ft, 0.1/0.25/0.5/1/2/5/10 mi
+    const m = nice.reduce((best, v) => (Math.abs(v - target) < Math.abs(best - target) ? v : best), nice[0]);
+    const label = m < 160 ? `${Math.round(m * 3.28084)} ft` : `${+(m / 1609.344).toFixed(2)} mi`;
+    return { units: m / metersPerUnit, label };
+  }, [metersPerUnit, z]);
+  const hasLand = land.cells.length > 0;
+
   return (
     <View style={styles.mapWrap}>
       <Svg width="100%" height={MAP_H} viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}>
+        {!hasLand && (
+          <G>
+            <Rect x={vbX} y={vbY} width={vbW} height={vbH} fill="#f3f1e7" />
+            {Array.from({ length: 13 }, (_, i) => (
+              <G key={`g${i}`}>
+                <Line x1={-MAP_W + i * (MAP_W / 4)} y1={-MAP_H} x2={-MAP_W + i * (MAP_W / 4)} y2={MAP_H * 2} stroke="#e3dfcf" strokeWidth={0.6 / z} />
+                <Line x1={-MAP_W} y1={-MAP_H + i * (MAP_H / 4)} x2={MAP_W * 2} y2={-MAP_H + i * (MAP_H / 4)} stroke="#e3dfcf" strokeWidth={0.6 / z} />
+              </G>
+            ))}
+          </G>
+        )}
         {showTerrain && (
           <G>
             {land.cells.map((c, i) => (
@@ -428,6 +467,9 @@ function RouteMap({
           strokeLinejoin="round"
           strokeLinecap="round"
         />
+        {heightLine.map((l, i) => (
+          <Line key={`h${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.color} strokeWidth={2.6 / z} strokeLinecap="round" />
+        ))}
         {pkg.hazards.map((h) => {
           const pos = hazardPosition(h, pkg);
           if (!pos) return null;
@@ -477,6 +519,19 @@ function RouteMap({
             <Circle cx={toXY(picked).x} cy={toXY(picked).y} r={3 / z} fill="#1565c0" />
           </G>
         )}
+        {/* north arrow (top left) and scale bar (bottom right), drawn last so nothing covers them */}
+        <G>
+          <Polygon
+            points={`${vbX + 14 / z},${vbY + 8 / z} ${vbX + 9 / z},${vbY + 22 / z} ${vbX + 14 / z},${vbY + 19 / z} ${vbX + 19 / z},${vbY + 22 / z}`}
+            fill="#1b3a2a"
+          />
+          <SvgText x={vbX + 14 / z} y={vbY + 32 / z} fontSize={8 / z} fontWeight="bold" fill="#1b3a2a" textAnchor="middle">N</SvgText>
+          <Rect x={vbX + vbW - 14 / z - scale.units} y={vbY + vbH - (showTerrain && hasLand ? 36 : 24) / z} width={scale.units + 8 / z} height={16 / z} fill="#ffffff" fillOpacity={0.75} rx={3 / z} />
+          <Line x1={vbX + vbW - 10 / z - scale.units} y1={vbY + vbH - (showTerrain && hasLand ? 24 : 12) / z} x2={vbX + vbW - 10 / z} y2={vbY + vbH - (showTerrain && hasLand ? 24 : 12) / z} stroke="#1b3a2a" strokeWidth={2 / z} />
+          <SvgText x={vbX + vbW - 10 / z - scale.units / 2} y={vbY + vbH - (showTerrain && hasLand ? 27 : 15) / z} fontSize={8 / z} fill="#1b3a2a" textAnchor="middle">
+            {scale.label}
+          </SvgText>
+        </G>
       </Svg>
       {/* Transparent layer on top: drag to pan, tap to select a place or drop a hazard.
           Tap positions are measured relative to this layer (phones and web). */}
@@ -515,6 +570,11 @@ function RouteMap({
       </View>
       {showTerrain && land.intervalFt > 0 && (
         <Text style={styles.mapLegend}>Contours every {land.intervalFt} ft · shading: green low → brown high · blue: water</Text>
+      )}
+      {!hasLand && (
+        <Text style={[styles.mapLegend, { bottom: 'auto', top: 4, left: 34 }]}>
+          {heightLine.length ? 'No terrain data yet · line coloured by height' : 'No terrain data yet'}
+        </Text>
       )}
     </View>
   );
@@ -590,7 +650,17 @@ function PhotoGallery({
   pending: string[];
 }) {
   const all = pkg.landmarkPhotos.filter(isWebImage);
-  if (all.length === 0) return null;
+  if (all.length === 0) {
+    return (
+      <View style={styles.card} accessibilityLabel="Trail photos">
+        <Text style={styles.cardTitle}>Photos</Text>
+        <Text style={styles.body}>
+          No photos of this trail yet. OffGrid looks again each time you download it with signal. Out on the trail, take one
+          with "Where am I?" and share it: it becomes a reference photo for the next hiker.
+        </Text>
+      </View>
+    );
+  }
   const now = seasonOf(new Date());
   const inPlace = placeId ? all.filter((p) => p.waypointId === placeId) : all;
   const shown = season === 'all' ? inPlace : inPlace.filter((p) => p.season === season);
@@ -961,6 +1031,7 @@ export default function App() {
       matchablePlaces: new Set(embeddings.map((e) => e.placeId)).size,
       hazards: p.hazards.length,
       checkedAt: new Date(),
+      mapDetail: p.trail.terrain ? 'terrain' : p.trail.elevationProfile.length > 1 ? 'heights' : 'simple',
     };
     setReadiness({ trailId: p.trailId, report, dismissed: false });
     setStatus('');

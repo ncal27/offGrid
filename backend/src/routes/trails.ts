@@ -1,14 +1,11 @@
 import { Router } from 'express';
 import { isSafeId } from '@offgrid/shared';
-import { addImportedTrail, getTrailById, getTrailVersion, searchTrails, toSummary, updateImportedTrail } from '../services/trailService';
-import { elevationAlong, elevationGrid } from '../services/elevationService';
-import { mapBoxFor, mapContextFor } from '../services/mapContext';
-import { difficultyFromElevation, hikingMinutes } from '@offgrid/shared';
+import { addImportedTrail, getTrailById, getTrailVersion, searchTrails, toSummary } from '../services/trailService';
+import { enrichTrail, isMissingDetail } from '../services/trailEnrichment';
 import { importTrailByName } from '../services/osmImportService';
 import { findNearbyTrails } from '../services/osmNearbyService';
 import { buildTripPackage } from '../services/packageService';
-import { addOfficialPhotos, getAllPhotosForTrail } from '../services/landmarkPhotoService';
-import { findTrailPhotos } from '../services/trailPhotoService';
+import { getAllPhotosForTrail } from '../services/landmarkPhotoService';
 import { forecastForTrail, parseTripDate } from '../services/weatherService';
 
 export const trailsRouter = Router();
@@ -90,31 +87,9 @@ trailsRouter.post('/import', async (req, res, next) => {
       res.status(507).json({ error: 'too_many_imported_trails' });
       return;
     }
-    let trail = added.trail;
+    // Photos, real climb (difficulty), terrain grid and surroundings, in parallel; never blocks the import.
+    const trail = await enrichTrail(added.trail, { justAdded: !added.existed });
     const id = trail.id;
-    // In parallel, never blocking the import:
-    //  - photos taken near the trail (Wikimedia Commons): preview + "Where am I?" references;
-    //  - its real climb (USGS elevation), so it's rated easy/moderate/hard like the featured trails.
-    //  - the land around it (elevation grid + ponds, streams, roads) for a real map, offline.
-    const [photos, elevation, terrain, context] = await Promise.all([
-      getAllPhotosForTrail(id).length === 0 ? findTrailPhotos(trail) : Promise.resolve([]),
-      trail.difficulty ? Promise.resolve(null) : elevationAlong(trail.routeLine),
-      trail.terrain ? Promise.resolve(null) : elevationGrid(mapBoxFor(trail), 20, 20),
-      trail.context ? Promise.resolve(null) : mapContextFor(trail),
-    ]);
-    if (photos.length) addOfficialPhotos(id, photos);
-    if (terrain || context) trail = updateImportedTrail(id, { ...(terrain ? { terrain } : {}), ...(context ? { context } : {}) }) ?? trail;
-    if (elevation) {
-      const rating = difficultyFromElevation(trail.distanceMeters, elevation.gainMeters);
-      trail =
-        updateImportedTrail(id, {
-          elevationGainMeters: elevation.gainMeters,
-          elevationProfile: elevation.profile,
-          difficulty: rating.difficulty,
-          difficultyScore: rating.score,
-          estimatedMinutes: hikingMinutes(trail.distanceMeters, elevation.gainMeters),
-        }) ?? trail;
-    }
     res.status(added.existed ? 200 : 201).json({ ...toSummary(trail), photos: getAllPhotosForTrail(id).length });
   } catch (err) {
     next(err);
@@ -155,6 +130,12 @@ trailsRouter.post('/:id/package', async (req, res, next) => {
     if (date === 'invalid') {
       res.status(400).json({ error: 'invalid_date' });
       return;
+    }
+    // A live-added trail missing photos/terrain/surroundings (services were busy when it was
+    // added): try again now, but never hold the download up for more than ~12 seconds.
+    const existing = getTrailById(req.params.id);
+    if (existing && isMissingDetail(existing)) {
+      await Promise.race([enrichTrail(existing), new Promise((r) => setTimeout(r, 12_000).unref?.())]);
     }
     const pkg = buildTripPackage(req.params.id);
     if (!pkg) {

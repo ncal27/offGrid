@@ -177,6 +177,8 @@ export interface DownloadReport {
   hazards: number;
   /** When the hazard reports were fetched. */
   checkedAt: Date;
+  /** How detailed the offline map is: full terrain, the trail coloured by height, or a simple map. */
+  mapDetail?: 'terrain' | 'heights' | 'simple';
 }
 
 export interface Readiness {
@@ -214,6 +216,18 @@ export function readinessFor(r: DownloadReport): Readiness {
           ? `"Where am I?" can match photos from ${plural(r.matchablePlaces, 'place')}`
           : '"Where am I?" needs reference photos, so it won\'t work on this trail',
     },
+    ...(r.mapDetail
+      ? [
+          {
+            ok: true, // a simpler map is still a map: never blocks "ready"
+            text: {
+              terrain: 'Terrain map: contours, relief and water',
+              heights: 'Simple map, trail coloured by height (no terrain data for this trail yet)',
+              simple: 'Simple map with scale and north arrow (no terrain data for this trail yet)',
+            }[r.mapDetail],
+          },
+        ]
+      : []),
     { ok: true, text: `Hazard reports as of ${time} (${r.hazards ? plural(r.hazards, 'reported hazard') : 'none reported'})` },
   ];
   const ready = photosOk;
