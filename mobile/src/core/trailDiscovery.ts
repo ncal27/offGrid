@@ -1,4 +1,4 @@
-import { NearbyTrail, resolvePlace } from '@offgrid/shared';
+import { NearbyTrail, resolvePlace, TrailFilter, withinLimits } from '@offgrid/shared';
 import { parsePlace } from './tripPlannerDialog';
 
 /**
@@ -14,12 +14,7 @@ export const DEFAULT_RADIUS_MILES = 5;
 export const MAX_RADIUS_MILES = 50;
 export const METERS_PER_MILE = 1609.344;
 
-/** "a medium trail under 5 miles": which results to keep. */
-export interface TrailFilter {
-  difficulty?: NearbyTrail['difficulty'];
-  maxMiles?: number;
-  minMiles?: number;
-}
+export type { TrailFilter } from '@offgrid/shared';
 
 export interface DiscoveryRequest {
   /** "Needham, MA", or null if no town was given (e.g. "near me"). */
@@ -42,6 +37,13 @@ export function parseFilter(text: string): TrailFilter | undefined {
   if (/\b(medium|moderate|intermediate|mid-level|mid level|middle|(not|nothing) too (hard|easy|tough|crazy|intense)|bit of a challenge|in between)\b/.test(t)) f.difficulty = 'moderate';
   else if (/\b(hard|difficult|challenging|strenuous|tough|advanced|steep|workout|grueling|gruelling|serious|big climb|butt[- ]kicker)\b(?!est)/.test(t) && !/\bhardest\b/.test(t)) f.difficulty = 'hard';
   else if (/\b(easy|beginner|gentle|flat|chill|relaxed|relaxing|mellow|leisurely|casual|laid[- ]back|stroll|kid[- ]friendly|with (the |my )?kids|family)\b/.test(t) && !/\beasiest\b/.test(t)) f.difficulty = 'easy';
+  // A range: "between 7 and 10 miles", "7 to 10 miles", "7-10 miles".
+  const range = new RegExp(`\\b(?:between\\s+|from\\s+)?(\\d+(?:\\.\\d+)?)\\s*(?:and|to|-|–)\\s*${NUM}`).exec(t);
+  if (range && Number(range[1]) < Number(range[2])) {
+    f.minMiles = toMiles(range[1], range[3]);
+    f.maxMiles = toMiles(range[2], range[3]);
+    return f;
+  }
   const max = new RegExp(`\\b(?:under|less than|fewer than|shorter than|below|no more than|no longer than|up to|at most|max(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
   if (max) f.maxMiles = toMiles(max[1], max[2]);
   const min = new RegExp(`\\b(?:over|more than|longer than|at least|min(?:imum)?(?: of)?)\\s+${NUM}`).exec(t);
@@ -49,15 +51,10 @@ export function parseFilter(text: string): TrailFilter | undefined {
   return Object.keys(f).length ? f : undefined;
 }
 
+/** Only trails within the asked-for limits (small buffer: see withinLimits). Parks too, by their size estimate. */
 export function applyFilter(list: NearbyTrail[], f?: TrailFilter): NearbyTrail[] {
   if (!f) return list;
-  return list.filter(
-    (t) =>
-      t.kind === 'park' || // a park's size-based guess can't be filtered on: it's rated once picked
-      (!f.difficulty || t.difficulty === f.difficulty) &&
-      (f.maxMiles === undefined || t.lengthMeters / 1609.344 <= f.maxMiles) &&
-      (f.minMiles === undefined || t.lengthMeters / 1609.344 >= f.minMiles),
-  );
+  return list.filter((t) => withinLimits(t.lengthMeters, t.difficulty, f));
 }
 
 /** "moderate trails under 5 miles" (plural) / "moderate trail under 5 miles" (one). */
@@ -98,6 +95,9 @@ export function spokenNumbers(text: string): string {
     .replace(new RegExp(`\\b(${Object.keys(TENS).join('|')})(?:[ -](${Object.keys(SMALL).filter((w) => !['zero', 'a', 'an'].includes(w)).join('|')}))?\\b`, 'gi'),
       (_m, t: string, u?: string) => String(TENS[t.toLowerCase()] + (u ? SMALL[u.toLowerCase()] : 0)))
     .replace(new RegExp(`\\b(${Object.keys(SMALL).filter((w) => !['a', 'an'].includes(w)).join('|')})\\b(?=\\s+(?:and a half\\s+)?(?:mi|miles?|km|kilometers?)\\b)`, 'gi'),
+      (w: string) => String(SMALL[w.toLowerCase()]))
+    // the first number of a spoken range: "seven to 10 miles" → "7 to 10 miles"
+    .replace(new RegExp(`\\b(${Object.keys(SMALL).filter((w) => !['a', 'an', 'zero'].includes(w)).join('|')})\\b(?=\\s+(?:and|to|-)\\s+\\d+(?:\\.\\d+)?\\s*(?:mi|miles?|km|kilometers?)\\b)`, 'gi'),
       (w: string) => String(SMALL[w.toLowerCase()]))
     .replace(/\b(an?)\s+(mile|kilometer)\b/gi, '1 $2')
     .replace(/\b(\d+) and a half\b/gi, (_m, n: string) => `${n}.5`);

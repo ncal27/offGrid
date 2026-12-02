@@ -45,7 +45,7 @@ trailsRouter.get('/search', (req, res) => {
  */
 trailsRouter.post('/nearby', async (req, res, next) => {
   try {
-    const result = await findNearbyTrails(req.body?.near, req.body?.radiusMiles);
+    const result = await findNearbyTrails(req.body?.near, req.body?.radiusMiles, req.body?.filter);
     if (!result.ok) {
       const map = {
         invalid_near: [400, 'invalid_place'],

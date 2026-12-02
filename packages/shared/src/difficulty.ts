@@ -27,3 +27,37 @@ export function hikingMinutes(distanceMeters: number, gainMeters: number): numbe
   const feet = Math.max(0, gainMeters) * 3.28084;
   return Math.round((miles / 2) * 60 + (feet / 1000) * 30);
 }
+
+/** "a medium trail between 7 and 10 miles": limits from a request. */
+export interface TrailFilter {
+  difficulty?: TrailDifficulty;
+  maxMiles?: number;
+  minMiles?: number;
+}
+
+/**
+ * Whether a trail is within the asked-for limits. Lengths get a small buffer,
+ * 10% or half a mile, whichever is more ("under 10 miles" allows up to 11),
+ * never more: limits are obeyed (BUG-038).
+ */
+export function withinLimits(lengthMeters: number, difficulty: TrailDifficulty | undefined, f?: TrailFilter): boolean {
+  if (!f) return true;
+  const miles = lengthMeters / 1609.344;
+  const slack = (limit: number) => Math.max(0.5, limit * 0.1);
+  if (f.maxMiles !== undefined && miles > f.maxMiles + slack(f.maxMiles)) return false;
+  if (f.minMiles !== undefined && miles < f.minMiles - slack(f.minMiles)) return false;
+  if (f.difficulty && difficulty !== f.difficulty) return false;
+  return true;
+}
+
+/** Validates limits sent by the app (untrusted). */
+export function sanitizeFilter(raw: unknown): TrailFilter | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const f: TrailFilter = {};
+  const miles = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 200 ? v : undefined);
+  if (miles(r.maxMiles) !== undefined) f.maxMiles = miles(r.maxMiles);
+  if (miles(r.minMiles) !== undefined) f.minMiles = miles(r.minMiles);
+  if (r.difficulty === 'easy' || r.difficulty === 'moderate' || r.difficulty === 'hard') f.difficulty = r.difficulty;
+  return Object.keys(f).length ? f : undefined;
+}

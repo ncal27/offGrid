@@ -1,4 +1,4 @@
-import { isSafeText, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, TrailDifficulty } from '@offgrid/shared';
+import { isSafeText, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, sanitizeFilter, TrailDifficulty, TrailFilter, withinLimits } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { GEOCODER_URL, isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
@@ -63,7 +63,7 @@ function centreFromGeocode(result: unknown): LatLng | null {
   return bb.length === 4 && isValidLatLng(mid) ? mid : null;
 }
 
-export function trailsFromOverpass(response: { elements?: unknown }, centre: LatLng, radiusMeters: number): NearbyTrail[] {
+export function trailsFromOverpass(response: { elements?: unknown }, centre: LatLng, radiusMeters: number, filter?: TrailFilter): NearbyTrail[] {
   if (!Array.isArray(response.elements)) return [];
   const byName = new Map<string, { pieces: LatLng[][]; tags: Record<string, string>[] }>();
   for (const w of (response.elements as Way[]).slice(0, MAX_ELEMENTS)) {
@@ -85,6 +85,7 @@ export function trailsFromOverpass(response: { elements?: unknown }, centre: Lat
     const away = Math.min(...line.map((p) => haversineDistanceMeters(centre, p)));
     if (away > radiusMeters * 1.1) continue; // allow for the search's own rounding
     const { score, difficulty } = estimateDifficulty(length, tags);
+    if (!withinLimits(length, difficulty, filter)) continue; // limits first, then trim to 25 (BUG-038)
     results.push({
       name,
       lengthMeters: Math.round(length),
@@ -205,7 +206,8 @@ export type NearbyResult =
   | { ok: true; near: string; radiusMiles: number; results: NearbyTrail[]; notice?: string; vague: boolean }
   | { ok: false; reason: 'invalid_near' | 'invalid_radius' | 'place_not_found' | 'upstream_error'; detail?: string };
 
-export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Promise<NearbyResult> {
+export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown, rawFilter?: unknown): Promise<NearbyResult> {
+  const filter = sanitizeFilter(rawFilter);
   let near = sanitizeNear(rawNear);
   if (!near) return { ok: false, reason: 'invalid_near' };
   const radiusMiles = rawRadius === undefined || rawRadius === null ? DEFAULT_RADIUS_MILES : Number(rawRadius);
@@ -231,7 +233,7 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     });
   const radiusMeters = Math.round(radiusMiles * METERS_PER_MILE);
   const liveRadius = Math.round(Math.min(radiusMiles, MAX_LIVE_RADIUS_MILES) * METERS_PER_MILE);
-  const featured = featuredNearby(centre, radiusMeters);
+  const featured = featuredNearby(centre, radiusMeters).filter((t) => withinLimits(t.lengthMeters, t.difficulty, filter));
   const query =
     `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["footway"!="sidewalk"]["name"]` +
     `(around:${liveRadius},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;
@@ -248,7 +250,7 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     }
   } catch (e) {
     // Trail search down: OffGrid's featured trails, plus parks and reservations from the place lookup.
-    const parks = await parksNear(centre, radiusMeters);
+    const parks = (await parksNear(centre, radiusMeters)).filter((t) => withinLimits(t.lengthMeters, t.difficulty, filter));
     if (parks.length) {
       return {
         ok: true, near, radiusMiles, vague, results: withTowns([...featured, ...parks]),
@@ -260,7 +262,7 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown): Pr
     }
     return { ok: false, reason: 'upstream_error', detail: upstreamDetail(e) };
   }
-  const live = withoutDuplicates(trailsFromOverpass(response ?? {}, centre, liveRadius), featured);
+  const live = withoutDuplicates(trailsFromOverpass(response ?? {}, centre, liveRadius, filter), featured);
   return {
     ok: true,
     near,

@@ -50,6 +50,7 @@ differs from the last release.
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
+- One "← Plan a different hike" button, at the top of the trail page, bigger and bolder (with "Now viewing: <trail>"); the duplicates on the Ready card and under the map are gone. (Team, Claude Code, 2026-12-02)
 - Listening no longer stops at the first pause: it keeps going through natural pauses and stops about 3 seconds after you finish (or when you press "■ Done"; at most a minute), joining everything said. (Team, Claude Code, 2026-12-02)
 - CI: Node 22 (Node 20 is end-of-life) and current GitHub actions; the security audit is now its own job that also checks the app, so a new advisory shows as "Security audit" failing rather than the build; jobs have time limits and a newer push cancels an older run. Leftover backup timers in trail imports no longer keep test workers alive. (Team, Claude Code, 2026-12-01)
 - ROADMAP.md: "Going international": which data sources would cover Europe and Asia (OpenStreetMap, Wikimedia and Open-Meteo are already global; GeoNames, EU-DEM/SRTM elevation and official national trail data would replace the US-only parts), what in the code is US-specific, and a costed pilot plan. Not scheduled. (Team, Claude Code, 2026-12-01)
@@ -58,6 +59,7 @@ differs from the last release.
 - Blue Hills: the main route is now a 3.2-mile loop from the Trailside Museum over Great Blue Hill, Eliot Tower, Wolcott and Hemenway Hills (was a 0.9-mile Skyline piece); places and photos unchanged; trail version 2, so downloaded copies show as out of date. (Team, Claude Code, 2026-11-30)
 
 ### Fixed
+- BUG-038: limits in a request weren't obeyed ("between 7 and 10 miles" returned 14–20 mile hikes). Ranges are understood; difficulty and length limits are applied in the app and on the server (before its list is trimmed), with only a small buffer (10% or half a mile); parks obey them too; if nothing fits OffGrid says so, and "show all" shows the rest. Regression tests (Ironhide). (Team, Claude Code, 2026-12-02)
 - BUG-037: "western Connecticut" became the town of Western, NY, and "hikes in Eastern Vermont" was searched as a trail name; directions + states/regions are now understood. Regression tests (Ironhide). (Team, Claude Code, 2026-12-02)
 - BUG-036: "let's find something in Western Massachusetts, medium difficulty, less than 12 miles" was treated as a park name and got "what's it called?"; now it's a nearby search with those filters. Fuzzy place matching needs 6+ letters and isn't used when picking a place out of a sentence. Regression test (Ironhide). (Team, Claude Code, 2026-12-01)
 - BUG-035: "trails in Western New York" was centred on the town of Western, NY. Regions are now matched first. Roadside "sidepaths" are no longer listed as trails. Regression test (Ironhide). (Team, Claude Code, 2026-12-01)

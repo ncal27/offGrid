@@ -29,7 +29,18 @@ export type PlannerState =
   /** "Hiking places near …" without a town (e.g. "near me"): ask which town. */
   | { step: 'need_area'; radiusMiles: number; sort: SortKey; when: WhenInfo; asked: number }
   /** Showing nearby results: the hiker can re-sort or pick one. */
-  | { step: 'choosing'; near: string; radiusMiles: number; sort: SortKey; results: NearbyTrail[]; when: WhenInfo; filter?: TrailFilter; vague?: boolean };
+  | {
+      step: 'choosing';
+      near: string;
+      radiusMiles: number;
+      sort: SortKey;
+      results: NearbyTrail[];
+      when: WhenInfo;
+      filter?: TrailFilter;
+      vague?: boolean;
+      /** Everything found, before the limits: shown only if the hiker says "show all". */
+      unfiltered?: NearbyTrail[];
+    };
 
 export type PlannerAction =
   | { type: 'open'; trailId: string; when: WhenInfo }
@@ -179,16 +190,15 @@ export function showResults(
   const matching = sortTrails(applyFilter(results, f), discover.sort);
   const base = { step: 'choosing' as const, near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f, vague };
   if (f && matching.length === 0 && results.length > 0) {
-    // Nothing matches the limits: say so, and offer everything that was found.
-    const all = sortTrails(results, discover.sort);
-    const full = describeResults(all, discover.near, discover.radiusMiles, discover.sort, vague);
-    const prefix = `Here ${all.length === 1 ? 'is' : 'are'} ${all.length} trail${all.length === 1 ? '' : 's'} ${vague ? `in and around ${discover.near}` : `within ${discover.radiusMiles} miles of ${discover.near}`}`;
+    // Nothing fits the limits: say so; don't list trails that break them (BUG-038).
+    const where = vague ? `in and around ${discover.near}` : `within ${discover.radiusMiles} miles of ${discover.near}`;
     return {
       type: 'show',
       message:
-        `I didn't find any ${describeFilter(f, 2)} ${vague ? `in and around ${discover.near}` : `within ${discover.radiusMiles} miles of ${discover.near}`}. ` +
-        `Here are all ${all.length} I found` + (full.startsWith(prefix) ? full.slice(prefix.length) : `. ${full}`),
-      state: { ...base, filter: undefined, results: all },
+        `I didn't find any ${describeFilter(f, 2)} ${where}. ` +
+        `Try a bigger area (like "within ${Math.min(50, discover.radiusMiles * 2)} miles") or different limits, ` +
+        `or say "show all" to see the ${results.length} I found anyway.`,
+      state: { ...base, results: [], unfiltered: sortTrails(results, discover.sort) },
     };
   }
   const message = describeResults(matching, discover.near, discover.radiusMiles, discover.sort, vague);
@@ -207,6 +217,10 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
   if (state.step === 'choosing') {
     const when = mergeWhen(state.when, whenOf(req));
     const again = parseDiscovery(text);
+    // "show all": the trails found before the limits, when none fitted.
+    if (/\b(show (me )?(them )?all|show (them )?anyway|all of them|show everything)\b/i.test(text) && state.unfiltered?.length) {
+      return showResults({ type: 'discover', near: state.near, radiusMiles: state.radiusMiles, sort: state.sort, when }, state.unfiltered, { vague: state.vague });
+    }
     const choice = parseChoice(text, state.results);
     // A new place, unless the words just name a trail on the list ("Wachusett" is also an area):
     // picking from the list wins over a place found without "near / in / around".

@@ -43,6 +43,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-035 | `mobile/test/integration/trailDiscovery.test.ts` ("understands regions and whole states"), shown to fail before the fix (got "Western, NY") |
 | BUG-036 | `mobile/test/integration/tripPlannerDialog.test.ts` ("let's find something in Western Massachusetts…"), shown to fail before the fix |
 | BUG-037 | `mobile/test/integration/casualConversation.test.ts` ("a direction + a state or region" cases), shown to fail before the fix (got "Western, NY", and trail searches for "Eastern Vermont") |
+| BUG-038 | `mobile/test/integration/trailDiscovery.test.ts` ("limits in the request are obeyed") and `backend/test/integration/nearbyTrails.test.ts` ("applies the limits before trimming the list"), shown to fail before the fix |
 
 ## Review log
 
@@ -58,6 +59,20 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-038 — "between 7 and 10 miles" returned 14–20 mile hikes
+
+- **Severity:** High (reported by the project lead: "we should abide by the limits set within the search").
+- **Where:** `parseFilter` / `applyFilter` / `showResults` (mobile core) and `findNearbyTrails` (backend).
+- **What happened:** ranges weren't understood, so no length limit applied;
+  when nothing matched a limit, everything was listed anyway; park results
+  skipped limits; and the server cut its list to the 25 longest trails
+  before any limit, so trails that fitted could be crowded out.
+- **Fix:** ranges ("between 7 and 10", "7 to 10", "7-10", spoken numbers);
+  one shared check `withinLimits` with a small buffer (10% or half a mile,
+  whichever is more) used by the app and server; limits applied on the
+  server before trimming; parks obey limits by their size estimate; when
+  nothing fits, OffGrid says so and lists nothing unless asked "show all".
 
 ### BUG-037 — "western Connecticut" became the town of Western, NY; "eastern Vermont" wasn't understood
 

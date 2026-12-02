@@ -163,6 +163,18 @@ describe('Use case: hiking places near a town, with distance, time and difficult
     });
   });
 
+  it('applies the limits before trimming the list, so trails that fit aren\'t crowded out (Ironhide: BUG-038)', async () => {
+    const long = Array.from({ length: 30 }, (_, i) => way(`Long Trail ${i}`, line(42.25 + i * 0.001, -71.26, 22 + i)));
+    const fits = [way('Just Right Loop', line(42.27, -71.25, 13.5)), way('Also Fine Path', line(42.272, -71.255, 15))]; // ~8.4 and ~9.3 mi
+    _setOverpassFetcherForTests(async () => ({ elements: [...long, ...fits, way('Too Short', line(42.28, -71.24, 4))] }));
+    const res = await nearby({ near: 'Needham, MA', radiusMiles: 15, filter: { minMiles: 7, maxMiles: 10 } });
+    expect(res.status).toBe(200);
+    const live = res.body.results.filter((t: { trailId?: string }) => !t.trailId);
+    expect(live.map((t: { name: string }) => t.name).sort()).toEqual(['Also Fine Path', 'Just Right Loop']);
+    for (const t of res.body.results) expect(t.lengthMeters / 1609.344).toBeLessThanOrEqual(11);
+    expect((await nearby({ near: 'Needham, MA', filter: { maxMiles: 'lots' } })).status).toBe(200); // junk limits are ignored
+  });
+
   it('rates the long rocky mountain-hiking trail hardest and the short lake path easiest', async () => {
     const res = await nearby({ near: 'Needham, MA' });
     const byName = Object.fromEntries(res.body.results.map((t: { name: string; difficulty: string }) => [t.name, t.difficulty]));

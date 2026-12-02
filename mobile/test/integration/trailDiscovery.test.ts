@@ -1,5 +1,5 @@
 import { NearbyTrail } from '@offgrid/shared';
-import { describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, parsePlace, PlannerAction, respond, showResults, sortTrails } from '../../src/core';
+import { applyFilter, describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, parsePlace, PlannerAction, respond, showResults, sortTrails } from '../../src/core';
 
 /**
  * Use case: "I'm looking for a hiking place near Needham." OffGrid lists the
@@ -132,8 +132,10 @@ describe('Use case: "a medium trail under 5 miles near the Worcester area"', () 
     expect(shown.state.results.map((t) => t.name)).toEqual(['Mid Loop']);
     expect(shown.message).toMatch(/^Here is 1 moderate trail under 5 miles within 10 miles of Worcester, MA/);
     const none = showResults({ type: 'discover', near: 'Worcester, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'hard', maxMiles: 2 } }, list);
-    expect(none.message).toMatch(/^I didn't find any hard trails under 2 miles within 10 miles of Worcester, MA\. Here are all 4 I found/);
-    expect(none.state.results).toHaveLength(4);
+    // Nothing fits: say so, list nothing that breaks the limits (BUG-038); "show all" is offered.
+    expect(none.message).toMatch(/^I didn't find any hard trails under 2 miles within 10 miles of Worcester, MA\. .*"show all" to see the 4 I found anyway\.$/);
+    expect(none.state.results).toHaveLength(0);
+    expect(none.state.unfiltered).toHaveLength(4);
   });
 });
 
@@ -176,10 +178,10 @@ describe('Use case: "trails in Western New York" (a vague region)', () => {
 });
 
 describe('Use case: parks listed while the trail search is down', () => {
-  it('says they are parks to be mapped when picked, and keeps them whatever the filter', () => {
+  it('says they are parks to be mapped when picked (and they obey the limits by their size estimate)', () => {
     const park = { ...trail('Pleasant Valley Sanctuary', 2.5, 3, 'moderate', 1.1), kind: 'park' as const };
     const when = { date: null, when: null, season: null };
-    const shown = showResults({ type: 'discover', near: 'Pittsfield, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'hard', maxMiles: 2 } }, [park]);
+    const shown = showResults({ type: 'discover', near: 'Pittsfield, MA', radiusMiles: 10, sort: 'closest', when, filter: { difficulty: 'moderate', maxMiles: 3 } }, [park]);
     expect(shown.state.results).toHaveLength(1);
     expect(shown.message).toMatch(/^Here is 1 park within 10 miles of Pittsfield, MA.*Pleasant Valley Sanctuary: a park, I'll map a loop and rate it when you pick it/);
   });
@@ -191,5 +193,36 @@ describe('Use case: "eastern Vermont", "southern Maine": part of a state', () =>
     const east = parseDiscovery('hikes in eastern Vermont')!;
     expect(east).toMatchObject({ near: 'Eastern Vermont, VT', sort: 'longest' });
     expect(east.radiusMiles).toBeLessThan(vt.radiusMiles);
+  });
+});
+
+describe('Use case: limits in the request are obeyed, with only a small buffer (Ironhide: BUG-038)', () => {
+  const when = { date: null, when: null, season: null };
+  it('understands a range of lengths', () => {
+    for (const said of ['a hike in northern New Hampshire between 7 and 10 miles', 'northern New Hampshire, 7 to 10 miles', 'hikes in northern New Hampshire 7-10 miles long', 'something from seven to ten miles in northern New Hampshire']) {
+      expect({ said, f: parseDiscovery(said)?.filter }).toEqual({ said, f: { minMiles: 7, maxMiles: 10 } });
+    }
+    expect(parseDiscovery('trails within 20 miles of Worcester')!.filter).toBeUndefined(); // a radius, not a length
+  });
+
+  it('keeps only trails within the limits, allowing 10% or half a mile, whichever is more', () => {
+    const list = [6.2, 6.6, 8, 10.9, 11.2, 14, 17, 20.5].map((mi) => trail(`T${mi}`, mi, 3, 'moderate', 1.2)); // 7 - 0.7 = 6.3; 10 + 1 = 11
+    const f = { minMiles: 7, maxMiles: 10 };
+    expect(applyFilter(list, f).map((t) => t.name)).toEqual(['T6.6', 'T8', 'T10.9']);
+  });
+
+  it('parks obey the limits too (by their size estimate)', () => {
+    const park = (mi: number) => ({ ...trail(`Park${mi}`, mi, 3, 'moderate', 1.2), kind: 'park' as const });
+    expect(applyFilter([park(3), park(8)], { minMiles: 7, maxMiles: 10 }).map((t) => t.name)).toEqual(['Park8']);
+  });
+
+  it("when nothing fits, says so instead of listing trails that break the limits; \"show all\" shows them", () => {
+    const list = [14, 17, 20].map((mi) => trail(`Long${mi}`, mi, 3, 'hard', 2.5));
+    const shown = showResults({ type: 'discover', near: 'Northern New Hampshire, NH', radiusMiles: 30, sort: 'longest', when, filter: { minMiles: 7, maxMiles: 10 } }, list, { vague: true });
+    expect(shown.state.results).toEqual([]);
+    expect(shown.message).toMatch(/^I didn't find any trails over 7 miles and under 10 miles in and around Northern New Hampshire, NH\. .*bigger area.*"show all"/);
+    const all = respond(shown.state, 'show all', [], new Date());
+    expect(all).toMatchObject({ type: 'show' });
+    expect((all as { state: { results: unknown[] } }).state.results).toHaveLength(3);
   });
 });

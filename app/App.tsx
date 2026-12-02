@@ -1182,7 +1182,7 @@ export default function App() {
           setStatus(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           say(`Looking for trails within ${d.radiusMiles} miles of ${d.near}…`);
           try {
-            const found = await api<{ results: NearbyTrail[]; notice?: string; vague?: boolean }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles });
+            const found = await api<{ results: NearbyTrail[]; notice?: string; vague?: boolean }>(offline, 'POST', '/trails/nearby', { near: d.near, radiusMiles: d.radiusMiles, ...(d.filter ? { filter: d.filter } : {}) });
             setStatus('');
             if (found.notice) say(found.notice);
             action = showResults(d, found.results, { vague: found.vague });
@@ -1715,12 +1715,17 @@ export default function App() {
 
         {/* Always at the top of a trail page: don't like this route? plan another. */}
         {pkg && (
-          <View style={styles.backBar}>
-            <Button title="← Plan a different hike" kind="secondary" onPress={backToPlanning} />
-            <Text style={styles.meta} numberOfLines={1}>
-              {pkg.trail.name}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Plan a different hike"
+            onPress={backToPlanning}
+            style={({ pressed }) => [styles.backBig, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.backBigText}>← Plan a different hike</Text>
+            <Text style={styles.backBigSub} numberOfLines={1}>
+              Now viewing: {pkg.trail.name}
             </Text>
-          </View>
+          </Pressable>
         )}
 
         {pkg && readiness && readiness.trailId === pkg.trailId && !readiness.dismissed && (() => {
@@ -1764,7 +1769,6 @@ export default function App() {
                   <Button title="Retry missing photos" onPress={() => openTrail(pkg.trailId)} />
                 )}
                 <Button title="Got it" kind="secondary" onPress={() => setReadiness({ ...readiness, dismissed: true })} />
-                <Button title="Plan a different hike" kind="secondary" onPress={backToPlanning} />
               </View>
             </View>
           );
@@ -1821,7 +1825,6 @@ export default function App() {
                 Drag to move, +/− to zoom. Tap a place to see its photos; tap any trail to report a hazard.
                 {pkg.trail.branches?.length ? ` Dashed lines are side trails (${pkg.trail.branches.length}).` : ''}
               </Text>
-              <Button title="← Plan a different hike" kind="secondary" onPress={backToPlanning} />
             </View>
 
             {picked && (
@@ -2015,6 +2018,9 @@ const styles = StyleSheet.create({
   demoNetText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   demoNetSub: { color: '#cfe3d6', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   readyNote: { fontSize: 14, fontWeight: '700', color: '#2e7d4f' },
+  backBig: { backgroundColor: '#1f4d36', marginHorizontal: 16, marginTop: 12, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 14 },
+  backBigText: { color: '#ffffff', fontSize: 18, fontWeight: '900' },
+  backBigSub: { color: '#cfe3d6', fontSize: 13, fontWeight: '600', marginTop: 2 },
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 10, flexShrink: 1 },
   hikeOnBanner: { backgroundColor: '#e3f1e8', borderColor: '#2e7d4f', borderWidth: 1, borderRadius: 12, marginHorizontal: 16, marginTop: 10, padding: 12, gap: 8 },
   hikeOnText: { fontWeight: '800', color: '#1b3a2a' },
