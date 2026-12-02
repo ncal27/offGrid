@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { difficultyFromElevation, hikingMinutes, isSafeText, LandmarkPhoto, LatLng, seasonOf, Trail, TrailBranch, Waypoint, WaypointKind } from '@offgrid/shared';
 import { stitchWays } from '../src/services/osmImportService';
-import { geosearchParams, photosFromCommons } from '../src/services/trailPhotoService';
+import { commonsSearches, distinctiveName, geosearchParams, photosFromCommons } from '../src/services/trailPhotoService';
 import { haversineDistanceMeters } from '../src/geo';
 import { OsmElement, PathGraph } from '../src/services/pathNetwork';
 import { contextFromElements, mapBoxFor } from '../src/services/mapContext';
@@ -344,7 +344,8 @@ async function build(spec: Spec): Promise<{ trail: Trail; photos: LandmarkPhoto[
   if (terrain) trail.terrain = terrain;
   trail.context = contextFromElements(elements, box);
 
-  // Photos: keep Blue Hills' curated set; otherwise Commons photos near each place.
+  // Photos: keep Blue Hills' curated set; otherwise Commons photos near each place,
+  // plus the trail's name searched with each season's words, balanced by season.
   let photos: LandmarkPhoto[];
   if (kept) photos = kept.photos;
   else {
@@ -356,7 +357,15 @@ async function build(spec: Spec): Promise<{ trail: Trail; photos: LandmarkPhoto[
         console.warn(`  photos near ${wp.name}: ${(e as Error).message}`);
       }
     }
-    photos = photosFromCommons(trail, responses, { maxTotal: 16, maxPerPlace: 4 });
+    const named: unknown[] = [];
+    for (const params of commonsSearches(trail).named) {
+      try {
+        named.push(await getJson(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams(params)}`, `commons-named-${spec.id}-${params.gsrsearch}`));
+      } catch (e) {
+        console.warn(`  photos named ${params.gsrsearch}: ${(e as Error).message}`);
+      }
+    }
+    photos = photosFromCommons(trail, responses, { maxTotal: 16, maxPerPlace: 4, balanceSeasons: true, name: distinctiveName(trail.name), namedResponses: named });
   }
   return { trail, photos };
 }

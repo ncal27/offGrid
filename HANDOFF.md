@@ -31,6 +31,10 @@ see `AGENTS.md`.
   places, an interactive map (zoom, drag, tap a place), and seasonal
   reference photos with credits. Rebuild the data with `npm run data:blue-hills`
   (needs internet; uses OpenStreetMap and Wikimedia Commons politely).
+  Trail photos are balanced across seasons (Commons searched by location and
+  by the trail's name + season words). For more photos, set a free Flickr key
+  as `OFFGRID_FLICKR_KEY` on the server: only freely licensed Flickr photos
+  are used, with credit.
 
 ![Terrain: Mount Wachusett](docs/img/terrain-wachusett.png) ![Terrain: Walden Pond](docs/img/terrain-walden.png)
 

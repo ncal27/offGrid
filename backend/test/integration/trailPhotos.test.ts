@@ -84,7 +84,7 @@ describe('Use case: see photos of any trail while planning it', () => {
     for (const p of photos) {
       expect(p.status).toBe('official');
       expect(waypointIds).toContain(p.waypointId); // tied to a real place on the trail
-      expect(p.thumbnailUrl).toMatch(/\/500px-/);
+      expect(p.thumbnailUrl).toMatch(/\/330px-/);
       expect(p.season).toBe('fall');
       expect(p.attribution).toMatchObject({ author: 'Hiker', license: 'CC BY-SA 4.0' });
       expect(p.attribution.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File%3A/);

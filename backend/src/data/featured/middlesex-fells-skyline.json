@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02T03:42:19.835Z",
+ "generatedAt": "2026-12-02T23:14:09.034Z",
  "sources": [
   "© OpenStreetMap contributors (ODbL)",
   "Elevation and terrain: USGS 3DEP 10 m via OpenTopoData",
@@ -18744,7 +18744,7 @@
    "status": "official",
    "capturedAt": "2013-04-30T15:14:43.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Base_Of_The_Tower_%2837557414%29.jpeg/1280px-Base_Of_The_Tower_%2837557414%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Base_Of_The_Tower_%2837557414%29.jpeg/500px-Base_Of_The_Tower_%2837557414%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Base_Of_The_Tower_%2837557414%29.jpeg/330px-Base_Of_The_Tower_%2837557414%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "spring",
    "title": "Base Of The Tower",
    "attribution": {
@@ -18755,6 +18755,23 @@
    }
   },
   {
+   "id": "commons-149775997",
+   "waypointId": "middlesex-fells-skyline-wright-s-tower",
+   "trailId": "middlesex-fells-skyline",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2024-06-27T13:23:02.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Bear-corn-Massachusetts.jpg/1280px-Bear-corn-Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Bear-corn-Massachusetts.jpg/330px-Bear-corn-Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "summer",
+   "title": "Bear-corn-Massachusetts",
+   "attribution": {
+    "author": "Grenadille",
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABear-corn-Massachusetts.jpg"
+   }
+  },
+  {
    "id": "commons-95656431",
    "waypointId": "middlesex-fells-skyline-bellevue-pond",
    "trailId": "middlesex-fells-skyline",
@@ -18762,7 +18779,7 @@
    "status": "official",
    "capturedAt": "2018-10-07T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Zygoballus_nervosus_26414126.jpg/1280px-Zygoballus_nervosus_26414126.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Zygoballus_nervosus_26414126.jpg/500px-Zygoballus_nervosus_26414126.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Zygoballus_nervosus_26414126.jpg/330px-Zygoballus_nervosus_26414126.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Zygoballus nervosus 26414126",
    "attribution": {
@@ -18773,6 +18790,24 @@
    }
   },
   {
+   "id": "commons-185085278",
+   "waypointId": "middlesex-fells-skyline-grinding-rock-hill",
+   "trailId": "middlesex-fells-skyline",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2026-01-28T11:14:35.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg/1280px-Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg/330px-Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "winter",
+   "title": "Stoneham and Wakefield MA from plane January 2026",
+   "attribution": {
+    "author": "4300streetcar",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AStoneham_and_Wakefield_MA_from_plane_January_2026.jpg"
+   }
+  },
+  {
    "id": "commons-70068009",
    "waypointId": "middlesex-fells-skyline-wright-s-tower",
    "trailId": "middlesex-fells-skyline",
@@ -18780,7 +18815,7 @@
    "status": "official",
    "capturedAt": "2011-03-23T18:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/93_Fast_14_%285559021724%29.jpg/1280px-93_Fast_14_%285559021724%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/93_Fast_14_%285559021724%29.jpg/500px-93_Fast_14_%285559021724%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/93_Fast_14_%285559021724%29.jpg/330px-93_Fast_14_%285559021724%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "spring",
    "title": "93 Fast 14 (5559021724)",
    "attribution": {
@@ -18797,7 +18832,7 @@
    "status": "official",
    "capturedAt": "2011-09-26T11:33:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Sheepfold_4_%286189114225%29.jpg/1280px-Sheepfold_4_%286189114225%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Sheepfold_4_%286189114225%29.jpg/500px-Sheepfold_4_%286189114225%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Sheepfold_4_%286189114225%29.jpg/330px-Sheepfold_4_%286189114225%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Sheepfold 4 (6189114225)",
    "attribution": {
@@ -18815,7 +18850,7 @@
    "status": "official",
    "capturedAt": "2013-05-28T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Ethan_eating_cereal_with_Lewis.jpg/1280px-Ethan_eating_cereal_with_Lewis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Ethan_eating_cereal_with_Lewis.jpg/500px-Ethan_eating_cereal_with_Lewis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Ethan_eating_cereal_with_Lewis.jpg/330px-Ethan_eating_cereal_with_Lewis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "spring",
    "title": "Ethan eating cereal with Lewis",
    "attribution": {
@@ -18833,7 +18868,7 @@
    "status": "official",
    "capturedAt": "2022-03-20T00:00:00.000Z",
    "uri": "https://upload.wikimedia.org/wikipedia/commons/8/85/Porpidia_crustulata_183956206.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-   "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Porpidia_crustulata_183956206.jpg/500px-Porpidia_crustulata_183956206.jpg",
+   "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Porpidia_crustulata_183956206.jpg/330px-Porpidia_crustulata_183956206.jpg",
    "season": "spring",
    "title": "Porpidia crustulata 183956206",
    "attribution": {
@@ -18841,76 +18876,6 @@
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File%3APorpidia_crustulata_183956206.jpg"
-   }
-  },
-  {
-   "id": "commons-185085278",
-   "waypointId": "middlesex-fells-skyline-grinding-rock-hill",
-   "trailId": "middlesex-fells-skyline",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2026-01-28T11:14:35.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg/1280px-Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg/500px-Stoneham_and_Wakefield_MA_from_plane_January_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "winter",
-   "title": "Stoneham and Wakefield MA from plane January 2026",
-   "attribution": {
-    "author": "4300streetcar",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AStoneham_and_Wakefield_MA_from_plane_January_2026.jpg"
-   }
-  },
-  {
-   "id": "commons-70067931",
-   "waypointId": "middlesex-fells-skyline-bellevue-pond",
-   "trailId": "middlesex-fells-skyline",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2011-05-10T09:19:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/93_Fast_14_Rapid_Bridge_Replacement_Project%2C_I-93_in_Medford%2C_5_6_2011_%285709712803%29.jpg/1280px-93_Fast_14_Rapid_Bridge_Replacement_Project%2C_I-93_in_Medford%2C_5_6_2011_%285709712803%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/93_Fast_14_Rapid_Bridge_Replacement_Project%2C_I-93_in_Medford%2C_5_6_2011_%285709712803%29.jpg/500px-93_Fast_14_Rapid_Bridge_Replacement_Project%2C_I-93_in_Medford%2C_5_6_2011_%285709712803%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "spring",
-   "title": "93 Fast 14 Rapid Bridge Replacement Project, I-93 in Medford, 5 6 2011 (5709712803)",
-   "attribution": {
-    "author": "MassDOT",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3A93_Fast_14_Rapid_Bridge_Replacement_Project%2C_I-93_in_Medford%2C_5_6_2011_(5709712803).jpg"
-   }
-  },
-  {
-   "id": "commons-149775997",
-   "waypointId": "middlesex-fells-skyline-wright-s-tower",
-   "trailId": "middlesex-fells-skyline",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2024-06-27T13:23:02.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Bear-corn-Massachusetts.jpg/1280px-Bear-corn-Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Bear-corn-Massachusetts.jpg/500px-Bear-corn-Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "summer",
-   "title": "Bear-corn-Massachusetts",
-   "attribution": {
-    "author": "Grenadille",
-    "license": "CC0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABear-corn-Massachusetts.jpg"
-   }
-  },
-  {
-   "id": "commons-105369099",
-   "waypointId": "middlesex-fells-skyline-ramshead-hill",
-   "trailId": "middlesex-fells-skyline",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2020-05-20T20:35:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Middlesex_Fells_in_Infrared_%2849917898886%29.jpg/1280px-Middlesex_Fells_in_Infrared_%2849917898886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Middlesex_Fells_in_Infrared_%2849917898886%29.jpg/500px-Middlesex_Fells_in_Infrared_%2849917898886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "spring",
-   "title": "Middlesex Fells in Infrared (49917898886)",
-   "attribution": {
-    "author": "Nico Carver (NebulaPhotos.com)",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AMiddlesex_Fells_in_Infrared_(49917898886).jpg"
    }
   }
  ]

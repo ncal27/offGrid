@@ -7,3 +7,4 @@ process.env.OFFGRID_ELEVATION = 'off'; // live-import difficulty: tests plug in 
 process.env.OFFGRID_OVERPASS_RETRY_MS = '0'; // no real waiting between retries in tests
 process.env.OFFGRID_PARK_SEARCH_GAP_MS = '0';
 process.env.OFFGRID_MAP_CONTEXT = 'off'; // map surroundings: tests turn it on with a stand-in map service
+process.env.OFFGRID_PHOTO_RETRY_MS = '0';

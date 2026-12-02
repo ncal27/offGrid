@@ -620,6 +620,11 @@ function ElevationProfile({ pkg, doneMeters }: { pkg: TripPackage; doneMeters: n
 // ---- Photos: filter by season and place, tap for full size with credit -----------
 
 const SEASON_NAMES: Record<Season, string> = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' };
+const SEASONS: Season[] = ['spring', 'summer', 'fall', 'winter'];
+const SEASON_ICON: Record<Season, string> = { spring: '🌱', summer: '☀️', fall: '🍂', winter: '❄️' };
+/** A colour per season, so each one reads at a glance. */
+const SEASON_LOOK: Record<Season, RegExp> = { spring: /spring|blossom|bloom|flower/i, summer: /summer|swim|beach|green/i, fall: /fall|autumn|foliage|leaves|october/i, winter: /winter|snow|ice|frozen/i };
+const SEASON_COLOR: Record<Season, string> = { spring: '#5f9e3a', summer: '#d99a1e', fall: '#c0532a', winter: '#3f7fb5' };
 /** New England seasons by month. */
 function seasonOf(d: Date): Season {
   const m = d.getMonth();
@@ -666,6 +671,12 @@ function PhotoGallery({
   const shown = season === 'all' ? inPlace : inPlace.filter((p) => p.season === season);
   const place = pkg.trail.waypoints.find((w) => w.id === placeId);
   const placesWithPhotos = pkg.trail.waypoints.filter((w) => all.some((p) => p.waypointId === w.id));
+  // One photo per season, side by side: how the same trail changes through the year.
+  // Prefers a photo whose title says it ("snow", "foliage"), so the difference shows.
+  const seasonsShown = SEASONS.flatMap((s) => {
+    const photo = inPlace.find((p) => p.season === s && SEASON_LOOK[s].test(p.title ?? '')) ?? inPlace.find((p) => p.season === s);
+    return photo ? [{ s, photo }] : [];
+  });
 
   return (
     <View style={styles.card}>
@@ -676,11 +687,35 @@ function PhotoGallery({
           {place.description ?? ''}
         </Text>
       )}
+      {seasonsShown.length >= 2 && (
+        <>
+          <Text style={styles.label}>Through the seasons</Text>
+          <View style={styles.seasonStrip} accessibilityLabel="Through the seasons">
+            {seasonsShown.map(({ s, photo }) => (
+              <Pressable
+                key={s}
+                style={[styles.seasonCell, season === s && { borderColor: SEASON_COLOR[s] }]}
+                accessibilityLabel={`${SEASON_NAMES[s]} photos`}
+                onPress={() => onSeason(season === s ? 'all' : s)}
+              >
+                {photoSrc(photo) ? (
+                  <Image source={{ uri: photoSrc(photo)! }} style={styles.seasonImg} resizeMode="cover" />
+                ) : (
+                  <View style={[styles.seasonImg, styles.thumbMissing]} />
+                )}
+                <Text style={[styles.seasonTag, { backgroundColor: SEASON_COLOR[s] }]}>
+                  {SEASON_ICON[s]} {SEASON_NAMES[s]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
       <Text style={styles.label}>Season</Text>
       <View style={styles.wrap}>
         {(['all', 'spring', 'summer', 'fall', 'winter'] as const).map((s) => {
           const n = s === 'all' ? inPlace.length : inPlace.filter((p) => p.season === s).length;
-          const name = s === 'all' ? 'All' : SEASON_NAMES[s];
+          const name = s === 'all' ? 'All' : `${SEASON_ICON[s]} ${SEASON_NAMES[s]}`;
           return (
             <Button
               key={s}
@@ -714,8 +749,8 @@ function PhotoGallery({
                   <Text style={styles.thumbCaption}>Not saved offline</Text>
                 </View>
               )}
-              <Text style={styles.thumbCaption} numberOfLines={1}>
-                {p.season ? SEASON_NAMES[p.season] : ''} {p.capturedAt.slice(0, 4)}
+              <Text style={[styles.thumbCaption, p.season && { color: SEASON_COLOR[p.season], fontWeight: '700' }]} numberOfLines={1}>
+                {p.season ? `${SEASON_ICON[p.season]} ${SEASON_NAMES[p.season]}` : ''} {p.capturedAt.slice(0, 4)}
               </Text>
             </Pressable>
           ))}
@@ -2011,6 +2046,10 @@ const styles = StyleSheet.create({
   zoomText: { fontSize: 20, fontWeight: '700', color: '#1b3a2a' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   thumbWrap: { width: '31%', gap: 2 },
+  seasonStrip: { flexDirection: 'row', gap: 6 },
+  seasonCell: { flex: 1, maxWidth: '25%', borderRadius: 10, overflow: 'hidden', borderWidth: 3, borderColor: 'transparent' },
+  seasonImg: { width: '100%', aspectRatio: 3 / 4, backgroundColor: '#dfe7e1' },
+  seasonTag: { color: '#fff', fontSize: 12, fontWeight: '800', textAlign: 'center', paddingVertical: 3 },
   previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   previewCell: { flex: 1, maxWidth: '25%' },
   previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },

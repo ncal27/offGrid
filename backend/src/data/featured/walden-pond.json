@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02T03:41:49.094Z",
+ "generatedAt": "2026-12-02T23:12:11.479Z",
  "sources": [
   "© OpenStreetMap contributors (ODbL)",
   "Elevation and terrain: USGS 3DEP 10 m via OpenTopoData",
@@ -8445,6 +8445,24 @@
  },
  "photos": [
   {
+   "id": "commons-82750455",
+   "waypointId": "walden-pond-thoreau-s-cove",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2019-08-25T10:37:41.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Thoreau_Quote_Sign%2C_Walden_Pond.jpg/1280px-Thoreau_Quote_Sign%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Thoreau_Quote_Sign%2C_Walden_Pond.jpg/330px-Thoreau_Quote_Sign%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "summer",
+   "title": "Thoreau Quote Sign, Walden Pond",
+   "attribution": {
+    "author": "Percival Kestreltail",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AThoreau_Quote_Sign%2C_Walden_Pond.jpg"
+   }
+  },
+  {
    "id": "commons-37206380",
    "waypointId": "walden-pond-long-cove",
    "trailId": "walden-pond",
@@ -8452,7 +8470,7 @@
    "status": "official",
    "capturedAt": "2014-11-09T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Walden_Pond_November_2014.jpg/1280px-Walden_Pond_November_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Walden_Pond_November_2014.jpg/500px-Walden_Pond_November_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Walden_Pond_November_2014.jpg/330px-Walden_Pond_November_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Walden Pond November 2014",
    "attribution": {
@@ -8470,7 +8488,7 @@
    "status": "official",
    "capturedAt": "2014-12-29T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Walden_pond_December_2014.jpg/1280px-Walden_pond_December_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Walden_pond_December_2014.jpg/500px-Walden_pond_December_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Walden_pond_December_2014.jpg/330px-Walden_pond_December_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "winter",
    "title": "Walden pond December 2014",
    "attribution": {
@@ -8481,21 +8499,20 @@
    }
   },
   {
-   "id": "commons-82750455",
-   "waypointId": "walden-pond-thoreau-s-cove",
+   "id": "commons-84588325",
+   "waypointId": "walden-pond-walden-pond-visitor-center",
    "trailId": "walden-pond",
    "source": "official",
    "status": "official",
-   "capturedAt": "2019-08-25T10:37:41.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Thoreau_Quote_Sign%2C_Walden_Pond.jpg/1280px-Thoreau_Quote_Sign%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Thoreau_Quote_Sign%2C_Walden_Pond.jpg/500px-Thoreau_Quote_Sign%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "capturedAt": "2019-08-25T11:39:12.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Beach_at_Walden_Pond.jpg/1280px-Beach_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Beach_at_Walden_Pond.jpg/330px-Beach_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "summer",
-   "title": "Thoreau Quote Sign, Walden Pond",
+   "title": "Beach at Walden Pond",
    "attribution": {
     "author": "Percival Kestreltail",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AThoreau_Quote_Sign%2C_Walden_Pond.jpg"
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABeach_at_Walden_Pond.jpg"
    }
   },
   {
@@ -8506,7 +8523,7 @@
    "status": "official",
    "capturedAt": "2014-11-09T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Walden_pond_November_9%2C2014.jpg/1280px-Walden_pond_November_9%2C2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Walden_pond_November_9%2C2014.jpg/500px-Walden_pond_November_9%2C2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Walden_pond_November_9%2C2014.jpg/330px-Walden_pond_November_9%2C2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Walden pond November 9,2014",
    "attribution": {
@@ -8517,24 +8534,6 @@
    }
   },
   {
-   "id": "commons-16428678",
-   "waypointId": "walden-pond-thoreau-cabin-site",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2008-10-04T15:20:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg/1280px-The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg/500px-The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "fall",
-   "title": "The post marking the site of Thoreaus cabin, Walden Pond",
-   "attribution": {
-    "author": "Pablo Sanchez from Prague, Czech Republic",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AThe_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg"
-   }
-  },
-  {
    "id": "commons-30345080",
    "waypointId": "walden-pond-long-cove",
    "trailId": "walden-pond",
@@ -8542,7 +8541,7 @@
    "status": "official",
    "capturedAt": "2013-12-26T00:00:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Walden_pond_December_2013.jpg/1280px-Walden_pond_December_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Walden_pond_December_2013.jpg/500px-Walden_pond_December_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Walden_pond_December_2013.jpg/330px-Walden_pond_December_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "winter",
    "title": "Walden pond December 2013",
    "attribution": {
@@ -8553,6 +8552,41 @@
    }
   },
   {
+   "id": "commons-74497220",
+   "waypointId": "walden-pond-walden-pond-visitor-center",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2017-08-01T15:01:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg/1280px-Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg/330px-Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "summer",
+   "title": "Coffrin 000331 172946 518371 4578 (36824335931)",
+   "attribution": {
+    "author": "Photo by Stephen Coffrin. – U.S. Department of Energy from United States",
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ACoffrin_000331_172946_518371_4578_(36824335931).jpg"
+   }
+  },
+  {
+   "id": "commons-16428678",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2008-10-04T15:20:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg/1280px-The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg/330px-The_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "fall",
+   "title": "The post marking the site of Thoreaus cabin, Walden Pond",
+   "attribution": {
+    "author": "Pablo Sanchez from Prague, Czech Republic",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AThe_post_marking_the_site_of_Thoreaus_cabin%2C_Walden_Pond.jpg"
+   }
+  },
+  {
    "id": "commons-16048740",
    "waypointId": "walden-pond-ice-fort-cove",
    "trailId": "walden-pond",
@@ -8560,7 +8594,7 @@
    "status": "official",
    "capturedAt": "2010-12-10T01:52:53.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Fitchburg_Line_at_Walden_Pond.jpg/1280px-Fitchburg_Line_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Fitchburg_Line_at_Walden_Pond.jpg/500px-Fitchburg_Line_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Fitchburg_Line_at_Walden_Pond.jpg/330px-Fitchburg_Line_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "winter",
    "title": "Fitchburg Line at Walden Pond",
    "attribution": {
@@ -8571,42 +8605,6 @@
    }
   },
   {
-   "id": "commons-30808654",
-   "waypointId": "walden-pond-ice-fort-cove",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2013-12-26T15:18:52.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Lichen_at_Walden_Pond.JPG/1280px-Lichen_at_Walden_Pond.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Lichen_at_Walden_Pond.JPG/500px-Lichen_at_Walden_Pond.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "winter",
-   "title": "Lichen at Walden Pond",
-   "attribution": {
-    "author": "Victorgrigas",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ALichen_at_Walden_Pond.JPG"
-   }
-  },
-  {
-   "id": "commons-113972649",
-   "waypointId": "walden-pond-deep-cove",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2021-12-27T12:46:29.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Walden_Pond_December_2021.jpg/1280px-Walden_Pond_December_2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Walden_Pond_December_2021.jpg/500px-Walden_Pond_December_2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "winter",
-   "title": "Walden Pond December 2021",
-   "attribution": {
-    "author": "Wil540 art",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AWalden_Pond_December_2021.jpg"
-   }
-  },
-  {
    "id": "commons-57559746",
    "waypointId": "walden-pond-deep-cove",
    "trailId": "walden-pond",
@@ -8614,7 +8612,7 @@
    "status": "official",
    "capturedAt": "2012-10-15T13:36:42.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Bennington_to_Boston_%288118158018%29.jpg/1280px-Bennington_to_Boston_%288118158018%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Bennington_to_Boston_%288118158018%29.jpg/500px-Bennington_to_Boston_%288118158018%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Bennington_to_Boston_%288118158018%29.jpg/330px-Bennington_to_Boston_%288118158018%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Bennington to Boston (8118158018)",
    "attribution": {
@@ -8625,6 +8623,24 @@
    }
   },
   {
+   "id": "commons-30808654",
+   "waypointId": "walden-pond-ice-fort-cove",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2013-12-26T15:18:52.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Lichen_at_Walden_Pond.JPG/1280px-Lichen_at_Walden_Pond.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Lichen_at_Walden_Pond.JPG/330px-Lichen_at_Walden_Pond.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "winter",
+   "title": "Lichen at Walden Pond",
+   "attribution": {
+    "author": "Victorgrigas",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ALichen_at_Walden_Pond.JPG"
+   }
+  },
+  {
    "id": "commons-57559725",
    "waypointId": "walden-pond-deep-cove",
    "trailId": "walden-pond",
@@ -8632,7 +8648,7 @@
    "status": "official",
    "capturedAt": "2012-10-15T13:29:15.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Bennington_to_Boston_%288118156754%29.jpg/1280px-Bennington_to_Boston_%288118156754%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Bennington_to_Boston_%288118156754%29.jpg/500px-Bennington_to_Boston_%288118156754%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Bennington_to_Boston_%288118156754%29.jpg/330px-Bennington_to_Boston_%288118156754%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "fall",
    "title": "Bennington to Boston (8118156754)",
    "attribution": {
@@ -8643,6 +8659,42 @@
    }
   },
   {
+   "id": "commons-113972649",
+   "waypointId": "walden-pond-deep-cove",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2021-12-27T12:46:29.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Walden_Pond_December_2021.jpg/1280px-Walden_Pond_December_2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Walden_Pond_December_2021.jpg/330px-Walden_Pond_December_2021.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "winter",
+   "title": "Walden Pond December 2021",
+   "attribution": {
+    "author": "Wil540 art",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AWalden_Pond_December_2021.jpg"
+   }
+  },
+  {
+   "id": "commons-155584315",
+   "waypointId": "walden-pond-walden-pond-visitor-center",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2021-10-30T13:05:43.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Walden_Pond_beach_in_autumn%2C_Concord_MA.jpg/1280px-Walden_Pond_beach_in_autumn%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Walden_Pond_beach_in_autumn%2C_Concord_MA.jpg/330px-Walden_Pond_beach_in_autumn%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "season": "fall",
+   "title": "Walden Pond beach in autumn, Concord MA",
+   "attribution": {
+    "author": "John Phelan",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AWalden_Pond_beach_in_autumn%2C_Concord_MA.jpg"
+   }
+  },
+  {
    "id": "commons-102058140",
    "waypointId": "walden-pond-walden-pond-visitor-center",
    "trailId": "walden-pond",
@@ -8650,7 +8702,7 @@
    "status": "official",
    "capturedAt": "2012-01-07T16:07:00.000Z",
    "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Nice_Paving_%286668455123%29.jpg/1280px-Nice_Paving_%286668455123%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Nice_Paving_%286668455123%29.jpg/500px-Nice_Paving_%286668455123%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Nice_Paving_%286668455123%29.jpg/330px-Nice_Paving_%286668455123%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
    "season": "winter",
    "title": "Nice Paving (6668455123)",
    "attribution": {
@@ -8658,76 +8710,6 @@
     "license": "CC BY-SA 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ANice_Paving_(6668455123).jpg"
-   }
-  },
-  {
-   "id": "commons-55255646",
-   "waypointId": "walden-pond-walden-pond-visitor-center",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2012-01-28T00:00:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Ice_on_Walden_Pond._-_panoramio.jpg/1280px-Ice_on_Walden_Pond._-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Ice_on_Walden_Pond._-_panoramio.jpg/500px-Ice_on_Walden_Pond._-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "winter",
-   "title": "Ice on Walden Pond. - panoramio",
-   "attribution": {
-    "author": "olekinderhook",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AIce_on_Walden_Pond._-_panoramio.jpg"
-   }
-  },
-  {
-   "id": "commons-84588325",
-   "waypointId": "walden-pond-walden-pond-visitor-center",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2019-08-25T11:39:12.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Beach_at_Walden_Pond.jpg/1280px-Beach_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Beach_at_Walden_Pond.jpg/500px-Beach_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "summer",
-   "title": "Beach at Walden Pond",
-   "attribution": {
-    "author": "Percival Kestreltail",
-    "license": "CC0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABeach_at_Walden_Pond.jpg"
-   }
-  },
-  {
-   "id": "commons-74497220",
-   "waypointId": "walden-pond-walden-pond-visitor-center",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2017-08-01T15:01:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg/1280px-Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg/500px-Coffrin_000331_172946_518371_4578_%2836824335931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "summer",
-   "title": "Coffrin 000331 172946 518371 4578 (36824335931)",
-   "attribution": {
-    "author": "Photo by Stephen Coffrin. – U.S. Department of Energy from United States",
-    "license": "Public domain",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ACoffrin_000331_172946_518371_4578_(36824335931).jpg"
-   }
-  },
-  {
-   "id": "commons-16428533",
-   "waypointId": "walden-pond-deep-cove",
-   "trailId": "walden-pond",
-   "source": "official",
-   "status": "official",
-   "capturedAt": "2010-12-10T01:39:00.000Z",
-   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Walden_Pond%2C_2010.jpg/1280px-Walden_Pond%2C_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Walden_Pond%2C_2010.jpg/500px-Walden_Pond%2C_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-   "season": "winter",
-   "title": "Walden Pond, 2010",
-   "attribution": {
-    "author": "ptwo from Allahabad, India",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AWalden_Pond%2C_2010.jpg"
    }
   }
  ]
