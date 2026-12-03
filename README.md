@@ -11,7 +11,7 @@ real on-device ML model intentionally not wired up yet (this was built in a
 sandbox with no iOS/Android simulator available — see `docs/architecture.md`
 for why everything is structured around swappable adapter interfaces instead).
 
-**Giving a demo?** Follow **`docs/DEMO.md`** (script, setup, backups, OffGrid vs. Strava).
+**Giving a demo?** Follow **`docs/DEMO.md`** (script, setup, backups, OffGrid vs. Strava and AllTrails).
 
 Read **`docs/architecture.md`** first for how the pieces fit together, and
 **`docs/roadmap.md`** for what's deliberately not built yet.

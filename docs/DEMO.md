@@ -1,7 +1,7 @@
 # OffGrid demo script
 
-**The one-line pitch:** *Strava records your hike. OffGrid gets you through it
-when there's no signal.*
+**The one-line pitch:** *Strava records your hike, AllTrails finds it. OffGrid gets you
+through it when there's no signal.*
 
 A 6–7 minute live demo, plus a 2-minute version and backup plans. Every
 click below exists in the app today. **Bold** = what you click, *italics* =
@@ -109,12 +109,15 @@ still offline."* **Close**.
 Tap **Back online**. *"Everything I did offline syncs now: the hazard
 report goes up for the next hiker."*
 
-### 9. Close (30 s): why not Strava? (table below)
+### 9. Close (30 s): why not Strava or AllTrails? (table below)
 
-*"Strava is great at recording and sharing workouts. It's added hiking
-features, but offline routes are for paying subscribers. OffGrid is built
-around the time without signal: the whole trip in one download, a photo check
-when GPS is weak, and hazards from other hikers. Plan online. Hike offline."*
+*"Strava is great at recording and sharing workouts. AllTrails is great at
+finding trails and reading reviews. Both put offline maps behind a
+subscription, and neither can tell you where you are from a photo, or ask
+the hikers ahead of you whether that washout is still there. OffGrid is built
+around the time without signal: the whole trip in one free download, a photo
+check when GPS is weak, and hazards confirmed by other hikers. Plan online.
+Hike offline."*
 
 ---
 
@@ -125,35 +128,52 @@ when GPS is weak, and hazards from other hikers. Plan online. Hike offline."*
 2. **Go offline** → counter at 0 sent → **Simulate hike** (progress and
    arrival time) → **Back to start**.
 3. Tap the trail → pick how bad and what it is → *"syncs when you're back"*.
-4. **SOS** → last position, offline. Close with the Strava line.
+4. **SOS** → last position, offline. Close with the Strava/AllTrails line.
 
 ---
 
-## OffGrid vs. Strava (for the closing slide)
+## OffGrid vs. Strava vs. AllTrails (for the closing slide)
 
-| | **Strava** | **OffGrid** |
-|---|---|---|
-| Built for | Recording and sharing workouts (segments, kudos, PRs) | Getting through a hike with no signal |
-| Offline | Offline route downloads for **paying subscribers** (~$80/yr); a route and its map | **Free, no account**: map + terrain, places, reference photos, forecast and hazards in one download |
-| Planning | Route builder and heatmaps (subscribers); route search | Say it like you'd tell a friend: *"a medium hike under 5 miles near Worcester"*. Difficulty from real elevation |
-| No GPS / weak GPS | — | **"Where am I?"**: match a photo against the trail's reference photos, on the phone |
-| Trail conditions | — | **Hazard reports**, confirmed or cleared by passing hikers, queued offline |
-| What it looks like | User photos on activities | Real photos of the trail, **by season** |
-| Safety | Beacon: shares your live location with contacts (needs a data connection to update) | SOS screen with your last GPS fix, works offline; "Tell a friend" plan sent before you go |
+| | **Strava** | **AllTrails** | **OffGrid** |
+|---|---|---|---|
+| Built for | Recording and sharing workouts (segments, kudos, PRs) | Finding trails: huge trail database, reviews, photos | Getting through a hike with no signal |
+| Offline | Offline routes for **subscribers** (~$80/yr) | Offline maps in **Plus** (~$36/yr); bigger "Offline Areas" too | **Free, no account**: map + terrain, places, reference photos, forecast and hazards in one download |
+| Planning | Route builder, heatmaps (subscribers); route search | Filters and search; AI "custom routes" in **Peak** (~$80/yr) | Say it like you'd tell a friend: *"a medium hike under 5 miles near Worcester"*. Picks up the day for the forecast and the season's photos |
+| Off-route | Off-route alerts (subscribers) | Wrong-turn alerts (Plus) | Progress, arrival time and **Back to start**, free |
+| No GPS / weak GPS | — | — | **"Where am I?"**: match a photo against the trail's reference photos, on the phone |
+| Trail conditions | — | Written reviews; "real-time" condition overlays in Peak | **Structured hazard reports**: passing hikers are asked "Still there?", confidence rises or fades, works offline and syncs later |
+| What it looks like | Photos on people's activities | Lots of user photos, mostly sunny days | Credited photos of the trail **balanced by season**, saved for offline |
+| Safety | Beacon shares live location (needs data) | Live activity sharing (Plus) | SOS screen with your last GPS fix, works offline; "Tell a friend" message before you go |
+| Ready check | — | — | A **"Ready to hike"** checklist confirms everything was saved before you lose signal |
 
-*Be fair if asked:* Strava has far more users, routes and device support
-(Garmin, Apple Watch), and in 2026 it added off-route alerts, route search
-and an offline mode. OffGrid isn't a fitness tracker; it's the offline
-companion for the hike itself.
+**How to position it (if asked "isn't this just AllTrails?"):** AllTrails is the
+closest competitor and the one to respect: millions of trails and reviews,
+offline maps and wrong-turn alerts for subscribers, and AI route building in
+Peak. OffGrid doesn't try to out-catalogue it. The difference is what
+happens *after* the signal drops. A photo can confirm where you are, hazard
+reports are structured and confirmed by the hikers behind you (not buried in
+reviews), and the trip is checked complete before you go. It's free, so the
+safety features aren't the paid tier.
 
-Sources (checked 2026-12-03):
+*Be fair if asked:* Strava and AllTrails have far more users, trails and
+device support (Garmin, Apple Watch); Strava added off-route alerts, route
+search and an offline mode in 2026. OffGrid is a class project covering New
+England and New York today.
+
+Sources (checked 2026-12-03). Strava:
 [T3, June 2026](https://www.t3.com/us/active/strava-hiking-update-0626) ·
 [the5krunner, June 2026](https://the5krunner.com/2026/06/12/strava-hiking-features-ipo/) ·
 [Wareable, offline routes for subscribers](https://www.wareable.com/sport/strava-update-route-discovery-mapping-tools-offline-route-navigation-subscribers) ·
 [9to5Mac, Oct 2026](https://9to5mac.com/2026/10/22/strava-revamps-route-discovery-with-smarter-search-offline-improvements-more/) ·
 [TechRadar, Beacon](https://techradar.com/news/one-of-stravas-most-important-tools-is-now-free-for-everyone).
-Beacon's free/paid status has changed over time; say "Beacon shares live
-location" and leave out the price.
+AllTrails:
+[AllTrails help: premium membership benefits](https://support.alltrails.com/hc/en-us/articles/43589223010708-The-benefits-of-AllTrails-premium-membership) ·
+[AllTrails press: Peak](https://www.alltrails.com/en-gb/press/alltrails-expands-membership-offering-with-alltrails-peak) ·
+[TechCrunch: Peak, $80/yr, AI routes](https://techcrunch.com/2025/05/12/alltrails-debuts-a-80-year-membership-that-includes-ai-powered-smart-routes) ·
+[Popular Science: Peak](https://www.popsci.com/gear/alltrails-peak-subscription-hiking-app/).
+Prices are from 2025 US sources and vary by region, so say "a paid tier"
+rather than quoting exact prices. Beacon's free/paid status has also changed
+over time, so leave its price out.
 
 ---
 
@@ -178,6 +198,8 @@ location" and leave out the price.
 - **Is "Where am I?" AI?** A fast on-device image fingerprint compared with
   the trail's reference photos, not a cloud service. A trained on-device model
   is on the roadmap (`docs/architecture.md`).
+- **Isn't this AllTrails?** See "How to position it" above: same starting
+  point (find a trail), different job (the hours without signal), and free.
 - **Why not just a screenshot of the map?** No progress, no way back, no
   hazards, no photo check, no forecast, and no record to sync.
 - **What's next?** A native phone app (this is the web build), more regions
