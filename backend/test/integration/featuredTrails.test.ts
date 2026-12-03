@@ -26,6 +26,7 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
       expect(['easy', 'moderate', 'hard']).toContain(t.difficulty);
       expect(t.estimatedMinutes).toBeGreaterThan(30);
       expect(t.blurb.length).toBeGreaterThan(10);
+      expect(t.coverPhotoUrl).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\/.*\/330px-/); // a small photo for the list
       // The rating is the published formula applied to the trail's own distance and climb.
       expect(t.difficulty).toBe(difficultyFromElevation(t.distanceMeters, t.elevationGainMeters).difficulty);
     }

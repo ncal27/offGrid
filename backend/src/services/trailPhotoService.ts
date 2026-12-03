@@ -39,7 +39,13 @@ const NAMED_RADIUS_METERS = 3000;
 export const FLICKR_API_URL = 'https://api.flickr.com/services/rest/';
 
 export const FREE_LICENSE = /^(CC0|CC BY(-SA)? [\d.]+|CC BY(-SA)?|Public domain|PD.*)$/i;
-export const NOT_A_LANDSCAPE = /iNaturalist|\.(svg|tiff?|pdf|gif)$|map|logo|diagram|chart|plan of/i;
+/**
+ * Titles that aren't a view of the trail: files that aren't photos, maps,
+ * indoor shots, people eating, and species close-ups ("Zygoballus nervosus
+ * 26414126", iNaturalist's naming) (BUG-039).
+ */
+export const NOT_A_LANDSCAPE =
+  /iNaturalist|\.(svg|tiff?|pdf|gif)$|map|logo|diagram|chart|plan of|interior|\bdolls?\b|\beating\b|\bcereal\b|^(File:)?[A-Z][a-z]+ [a-z]+ \d{5,}\b/i;
 const WIKIMEDIA_IMAGE = /^https:\/\/(upload|thumb)\.wikimedia\.org\//;
 
 export const stripHtml = (s: string) =>

@@ -44,6 +44,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-036 | `mobile/test/integration/tripPlannerDialog.test.ts` ("let's find something in Western Massachusetts…"), shown to fail before the fix |
 | BUG-037 | `mobile/test/integration/casualConversation.test.ts` ("a direction + a state or region" cases), shown to fail before the fix (got "Western, NY", and trail searches for "Eastern Vermont") |
 | BUG-038 | `mobile/test/integration/trailDiscovery.test.ts` ("limits in the request are obeyed") and `backend/test/integration/nearbyTrails.test.ts` ("applies the limits before trimming the list"), shown to fail before the fix |
+| BUG-039 | `backend/test/integration/seasonalPhotos.test.ts` ("leaves out photos that are not of the trail…"), shown to fail before the fix |
 
 ## Review log
 
@@ -59,6 +60,20 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-039 — trail photos included a house interior, a doll, a spider and someone eating cereal
+
+- **Severity:** Medium (found while preparing the class demo: Noanet's list photo was a bedroom).
+- **Where:** `NOT_A_LANDSCAPE` in `backend/src/services/trailPhotoService.ts`; featured data.
+- **What happened:** photo search keeps any freely licensed Commons photo
+  taken near the trail, so indoor shots of a nearby historic house, a doll,
+  a family photo and iNaturalist-style species close-ups ("Zygoballus nervosus
+  26414126") showed up as "photos of the trail".
+- **Fix:** the title filter also drops interiors, dolls, people eating and
+  "Genus species 12345678" close-ups; featured trails are cleaned with the
+  same filter when loaded (plus two hand-excluded photos), and each gets a
+  hand-picked list photo.
+- **Guarded by:** `seasonalPhotos.test.ts` ("leaves out photos that are not of the trail…").
 
 ### BUG-038 — "between 7 and 10 miles" returned 14–20 mile hikes
 

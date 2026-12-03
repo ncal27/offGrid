@@ -1,0 +1,184 @@
+# OffGrid demo script
+
+**The one-line pitch:** *Strava records your hike. OffGrid gets you through it
+when there's no signal.*
+
+A 6–7 minute live demo, plus a 2-minute version and backup plans. Every
+click below exists in the app today. **Bold** = what you click, *italics* =
+what you say.
+
+---
+
+## Before class (10 minutes, with Wi-Fi)
+
+1. On the laptop: `npm install` (once), then
+   ```bash
+   npm run preview -- --minutes 90
+   ```
+   Open <http://localhost:8080> in **Chrome** (voice input needs Chrome or Edge).
+2. Warm up the live map servers so the "near Worcester" search is instant
+   (OpenStreetMap answers are cached for 30 minutes):
+   ```bash
+   npm run osm:check
+   ```
+   Then in the app, tap **A medium hike under 5 miles near Worcester** →
+   **Plan it** once, and reload the page.
+3. Allow the microphone when Chrome asks. Test **🎤 Speak** once in the room.
+4. For "Where am I?": open Walden Pond's gallery, tap a photo, **View on
+   Wikimedia Commons**, save it to the desktop. Better still, take a phone
+   photo of the laptop screen showing it (a *different* picture of the same
+   place is the honest test).
+5. Zoom the browser to 110–125% so the back row can read it. Close other tabs.
+6. Reload the page right before you start (downloads live only in the open
+   page, which is part of the story).
+
+---
+
+## The demo (6–7 minutes)
+
+### 1. The problem (30 s): landing page
+
+*"Raise your hand if you've lost signal on a hike. Most trail apps, Strava
+included, are built to record your activity and share it. The moment the bars
+disappear, the things you actually need — where am I, what's ahead, how do I
+get back — get shaky. OffGrid is built for that moment."*
+
+Point at the four promises on the landing page. **I understand, let's go**.
+
+### 2. Plan it like you'd say it (60 s)
+
+**🎤 Speak**, and say: *"I'm hiking Walden Pond this Saturday."*
+(Backup: tap the **I'm hiking Walden Pond this Saturday** chip, then **Plan it**.)
+
+*"No menus, no filters. I said a place and a day. It found the trail,
+downloaded it, and checked that it's ready."*
+
+On the **✅ You're ready to hike** card, point at:
+- **Photos** of the trail, saved on this device.
+- **The checklist**: map, side trails, places, photos, terrain, hazards.
+- **Saturday's forecast**: *"It knows I said Saturday, so it saved
+  Saturday's forecast, and it still reads offline."*
+
+Tap **Got it**.
+
+### 3. Know what you're walking into (60 s)
+
+Scroll to **Reference photos → Through the seasons**.
+*"Photos online are mostly sunny summer days. In December you want to see
+December. These are real, credited photos of this trail, balanced by season."*
+Tap the **❄️ Winter** tile, then **All** again.
+
+Scroll up to the map. *"A real terrain map: contours, shading, water, a scale
+bar and the height profile. It's all on the device."* Tap a purple place
+marker to show its photos.
+
+### 4. Lose signal (the core moment, 90 s)
+
+Tap **🧪 Go offline** (top right). *"I've just cut this app off from the
+internet. Watch the counter: requests blocked, zero sent."*
+
+Tap **🧪 Simulate hike**. *"This stands in for walking the trail. Progress,
+miles left and an arrival time, from GPS alone. No data needed; GPS works
+without a cell signal."*
+Tap **↩︎ Back to start**. *"If I wander off or get turned around, here's the
+way back."*
+
+### 5. Help the next hiker (60 s)
+
+Tap the trail line on the map → the **Report a hazard here** card → pick
+**How bad?**, then tap what it is (e.g. the downed tree): it's reported.
+*"I'm offline, so it's saved on the phone and sent the moment I'm back in
+signal. Other hikers get asked 'Still there?' when they pass, Waze-style, so
+a report gains or loses confidence and old ones fade."*
+Under Hazards, tap **Demo: simulate another hiker** to show the confidence go up.
+
+### 6. "Where am I?" with no GPS (45 s)
+
+**Where am I? → Choose a photo** → the photo you saved.
+*"In a canyon or deep woods GPS can be weak. Take a picture and OffGrid
+compares it with the reference photos it downloaded, all on the phone, and
+tells you which place you're most likely at."* Tap **Yes, I'm at …** if it's right.
+
+### 7. Safety (30 s)
+
+Tap **🆘 SOS**. *"Your last GPS position, ready to read out to 911 or text,
+still offline."* **Close**.
+
+### 8. Back in signal (20 s)
+
+Tap **Back online**. *"Everything I did offline syncs now: the hazard
+report goes up for the next hiker."*
+
+### 9. Close (30 s): why not Strava? (table below)
+
+*"Strava is great at recording and sharing workouts. It's added hiking
+features, but offline routes are for paying subscribers. OffGrid is built
+around the time without signal: the whole trip in one download, a photo check
+when GPS is weak, and hazards from other hikers. Plan online. Hike offline."*
+
+---
+
+## 2-minute version
+
+1. **I'm hiking Walden Pond this Saturday** chip → **Plan it** → ready card
+   (photos, checklist, Saturday's forecast).
+2. **Go offline** → counter at 0 sent → **Simulate hike** (progress and
+   arrival time) → **Back to start**.
+3. Tap the trail → pick how bad and what it is → *"syncs when you're back"*.
+4. **SOS** → last position, offline. Close with the Strava line.
+
+---
+
+## OffGrid vs. Strava (for the closing slide)
+
+| | **Strava** | **OffGrid** |
+|---|---|---|
+| Built for | Recording and sharing workouts (segments, kudos, PRs) | Getting through a hike with no signal |
+| Offline | Offline route downloads for **paying subscribers** (~$80/yr); a route and its map | **Free, no account**: map + terrain, places, reference photos, forecast and hazards in one download |
+| Planning | Route builder and heatmaps (subscribers); route search | Say it like you'd tell a friend: *"a medium hike under 5 miles near Worcester"*. Difficulty from real elevation |
+| No GPS / weak GPS | — | **"Where am I?"**: match a photo against the trail's reference photos, on the phone |
+| Trail conditions | — | **Hazard reports**, confirmed or cleared by passing hikers, queued offline |
+| What it looks like | User photos on activities | Real photos of the trail, **by season** |
+| Safety | Beacon: shares your live location with contacts (needs a data connection to update) | SOS screen with your last GPS fix, works offline; "Tell a friend" plan sent before you go |
+
+*Be fair if asked:* Strava has far more users, routes and device support
+(Garmin, Apple Watch), and in 2026 it added off-route alerts, route search
+and an offline mode. OffGrid isn't a fitness tracker; it's the offline
+companion for the hike itself.
+
+Sources (checked 2026-12-03):
+[T3, June 2026](https://www.t3.com/us/active/strava-hiking-update-0626) ·
+[the5krunner, June 2026](https://the5krunner.com/2026/06/12/strava-hiking-features-ipo/) ·
+[Wareable, offline routes for subscribers](https://www.wareable.com/sport/strava-update-route-discovery-mapping-tools-offline-route-navigation-subscribers) ·
+[9to5Mac, Oct 2026](https://9to5mac.com/2026/10/22/strava-revamps-route-discovery-with-smarter-search-offline-improvements-more/) ·
+[TechRadar, Beacon](https://techradar.com/news/one-of-stravas-most-important-tools-is-now-free-for-everyone).
+Beacon's free/paid status has changed over time; say "Beacon shares live
+location" and leave out the price.
+
+---
+
+## If something goes wrong
+
+| Problem | Do this |
+|---|---|
+| Voice doesn't hear you | Tap an example chip instead; say *"same thing, typed"*. |
+| A live search ("near Worcester") is slow | Stick to the five featured trails in the list: they're built in and need no outside servers. |
+| A photo doesn't load | Photos come from Wikimedia; it's the venue Wi-Fi. Move on; the checklist shows what's saved. |
+| "Where am I?" picks the wrong place | *"It gives its confidence and asks you to confirm; it never moves you on its own."* Tap the right place. |
+| Page reloads / you closed the tab | That's the "keep OffGrid open" warning in action; re-plan Walden (10 s). |
+| Wrong screen | **← Plan a different hike** (top) always goes back. |
+
+## Likely questions
+
+- **Does GPS really work without signal?** Yes. GPS comes from satellites;
+  the phone only needs data for maps, which OffGrid downloads ahead.
+- **Where does the data come from?** OpenStreetMap (trails), USGS elevation
+  via OpenTopoData, Open-Meteo (weather), Wikimedia Commons (photos, credited).
+  Free and openly licensed.
+- **Is "Where am I?" AI?** A fast on-device image fingerprint compared with
+  the trail's reference photos, not a cloud service. A trained on-device model
+  is on the roadmap (`docs/architecture.md`).
+- **Why not just a screenshot of the map?** No progress, no way back, no
+  hazards, no photo check, no forecast, and no record to sync.
+- **What's next?** A native phone app (this is the web build), more regions
+  (`ROADMAP.md`), and photos from more sources.

@@ -94,6 +94,20 @@ describe('Use case: photos that show every season', () => {
     expect(photos[0]).toMatchObject({ season: 'winter', thumbnailUrl: 'https://live.staticflickr.com/1/111_a_n.jpg', attribution: { author: 'Snowy Hiker', license: 'CC BY 2.0', sourceUrl: 'https://www.flickr.com/photos/me@N01/111' } });
   });
 
+  it('leaves out photos that are not of the trail: house interiors, a doll, someone eating, species close-ups (Ironhide: BUG-039)', async () => {
+    const offTopic = [
+      'File:Benjamin Caryl House interior 1.jpg',
+      'File:Benjamin Caryl House doll detail.jpg',
+      'File:Ethan eating cereal with Lewis.jpg',
+      'File:Zygoballus nervosus 26414126.jpg',
+      'File:Porpidia crustulata 183956206.jpg',
+    ].map((title) => page('2020:10:10 10:00:00', { title }));
+    const good = page('2020:10:11 10:00:00', { title: 'File:Upper Mill Pond in the Noanet Woodlands.jpg' });
+    _setCommonsFetcherForTests(async () => answer(...offTopic, good));
+    const photos = await findTrailPhotos(TRAIL);
+    expect(photos.map((p) => p.title)).toEqual(['Upper Mill Pond in the Noanet Woodlands']);
+  });
+
   it('is reliable: retries once when Wikimedia says "busy", remembers answers, and still returns photos if some searches fail', async () => {
     let calls = 0;
     _setCommonsFetcherForTests(async (params) => {

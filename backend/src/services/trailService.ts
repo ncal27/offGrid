@@ -25,7 +25,7 @@ export function searchTrails(query?: string, region?: string): TrailSummary[] {
 
 /** The list-view fields of a trail (no route geometry). Featured trails carry their rating. */
 export function toSummary(t: Trail): TrailSummary {
-  const { id, name, region, distanceMeters, elevationGainMeters, dataSource, featured, town, difficulty, difficultyScore, estimatedMinutes, blurb } = t;
+  const { id, name, region, distanceMeters, elevationGainMeters, dataSource, featured, town, difficulty, difficultyScore, estimatedMinutes, blurb, coverPhotoUrl } = t;
   return {
     id,
     name,
@@ -33,7 +33,7 @@ export function toSummary(t: Trail): TrailSummary {
     distanceMeters,
     elevationGainMeters,
     dataSource,
-    ...(featured ? { featured, town, blurb } : {}),
+    ...(featured ? { featured, town, blurb, ...(coverPhotoUrl ? { coverPhotoUrl } : {}) } : {}),
     ...(difficulty ? { difficulty, difficultyScore, estimatedMinutes } : {}),
   };
 }

@@ -126,6 +126,8 @@ export interface TrailSummary {
   estimatedMinutes?: number;
   /** One line about the hike, for lists. */
   blurb?: string;
+  /** A small photo of the trail for lists (featured trails). */
+  coverPhotoUrl?: string;
 }
 
 export interface Trail extends TrailSummary {

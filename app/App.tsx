@@ -619,11 +619,18 @@ function ElevationProfile({ pkg, doneMeters }: { pkg: TripPackage; doneMeters: n
 
 // ---- Photos: filter by season and place, tap for full size with credit -----------
 
+/** Tap to fill the planner: the kinds of things people say (good for a demo, too). */
+const EXAMPLE_REQUESTS = [
+  "I'm hiking Walden Pond this Saturday",
+  'A medium hike under 5 miles near Worcester',
+  'Something easy near Wellesley',
+  'A hard hike in the White Mountains',
+];
 const SEASON_NAMES: Record<Season, string> = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' };
 const SEASONS: Season[] = ['spring', 'summer', 'fall', 'winter'];
 const SEASON_ICON: Record<Season, string> = { spring: '🌱', summer: '☀️', fall: '🍂', winter: '❄️' };
 /** A colour per season, so each one reads at a glance. */
-const SEASON_LOOK: Record<Season, RegExp> = { spring: /spring|blossom|bloom|flower/i, summer: /summer|swim|beach|green/i, fall: /fall|autumn|foliage|leaves|october/i, winter: /winter|snow|ice|frozen/i };
+const SEASON_LOOK: Record<Season, RegExp> = { spring: /\b(spring|blossom\w*|bloom\w*|flowers?)\b/i, summer: /\b(summer|swim\w*|beach)\b/i, fall: /\b(fall|autumn|foliage|leaves|october)\b/i, winter: /\b(winter|snow\w*|frozen|icy)\b/i };
 const SEASON_COLOR: Record<Season, string> = { spring: '#5f9e3a', summer: '#d99a1e', fall: '#c0532a', winter: '#3f7fb5' };
 /** New England seasons by month. */
 function seasonOf(d: Date): Season {
@@ -990,6 +997,7 @@ export default function App() {
   const [viewerPhoto, setViewerPhoto] = useState<LandmarkPhoto | null>(null);
   const [severity, setSeverity] = useState<HazardSeverity>('moderate');
   const [query, setQuery] = useState('');
+  const [showAddTrail, setShowAddTrail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -1466,6 +1474,7 @@ export default function App() {
   };
 
   const header = (
+    <View style={styles.headerBar}>
     <View style={[styles.header, { flexDirection: 'row', alignItems: 'center' }]}>
       <Logo size={44} />
       <View style={{ flex: 1, marginLeft: 10 }}>
@@ -1488,6 +1497,7 @@ export default function App() {
           <Text style={styles.sosBtnText}>🆘 SOS</Text>
         </Pressable>
       )}
+    </View>
     </View>
   );
 
@@ -1542,7 +1552,7 @@ export default function App() {
 
   const visibleTrails: TrailSummary[] = offline
     ? Object.values(packages).map((p) => p.trail)
-    : trails ?? [];
+    : (trails ?? []).filter((t) => t.id !== 'shadow-creek-loop'); // fictional fixture used by tests, not a real hike
   const queuedHere = queue.filter((q): q is Extract<QueuedUpload, { kind: 'report' }> => q.kind === 'report' && q.trailId === pkg?.trailId);
 
   return (
@@ -1550,6 +1560,7 @@ export default function App() {
       <StatusBar style="dark" />
       <ScrollView ref={scrollRef as never} testID="main-scroll" contentContainerStyle={{ paddingBottom: 40 }}>
         {header}
+        <View style={styles.column}>
 
         {offline && (
           <View style={[styles.netBar, styles.netBarOffline]}>
@@ -1567,10 +1578,9 @@ export default function App() {
 
         {(offline || Object.keys(packages).length > 0) && (
           <View style={styles.keepOpen} accessibilityRole="alert">
-            <Text style={styles.keepOpenTitle}>Keep OffGrid open</Text>
             <Text style={styles.keepOpenText}>
-              Switching to other apps is fine, but closing OffGrid erases your downloaded trails, saved photos and anything
-              waiting to sync. Don't close it until you're back in signal.
+              <Text style={styles.keepOpenTitle}>📌 Keep OffGrid open</Text> until you're back in signal. Switching apps is fine;
+              closing it erases your downloads and anything waiting to sync.
             </Text>
           </View>
         )}
@@ -1590,17 +1600,26 @@ export default function App() {
 
         {!pkg && (
           <>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Plan a trip</Text>
+            <View style={[styles.card, styles.heroCard]}>
+              <Text style={styles.heroTitle} accessibilityRole="header">Where do you want to hike?</Text>
               <Text style={styles.meta}>
-                Say or type where and when, e.g. "I'm hiking Blue Hills this Saturday, plan a trip for me", or ask "I'm looking for a hiking place near Needham".
+                Say it or type it, the way you'd tell a friend: a trail and a day, or the kind of hike and roughly where.
                 {BrowserSpeechRecognition ? '' : " On a phone, tap the box and use your keyboard's microphone to speak."}
               </Text>
+              {plannerState.step === 'idle' && chat.length === 0 && (
+                <View style={styles.wrap} accessibilityLabel="Example requests">
+                  {EXAMPLE_REQUESTS.map((ex) => (
+                    <Pressable key={ex} onPress={() => setPlanText(ex)} style={({ pressed }) => [styles.chip, pressed && { opacity: 0.6 }]} disabled={offline}>
+                      <Text style={styles.chipText}>{ex}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
               {chat.length > 0 && (
                 <View style={styles.chat}>
                   {chat.map((m, i) => (
                     <View key={i} style={[styles.bubble, m.who === 'you' ? styles.bubbleYou : styles.bubbleOffgrid]}>
-                      <Text style={styles.bubbleText}>
+                      <Text style={[styles.bubbleText, m.who === 'you' && { color: '#fff' }]}>
                         {m.who === 'offgrid' ? 'OffGrid: ' : 'You: '}
                         {m.text}
                       </Text>
@@ -1687,6 +1706,11 @@ export default function App() {
               </View>
             </View>
 
+            {!showAddTrail ? (
+              <Pressable onPress={() => setShowAddTrail(true)} accessibilityRole="button" style={styles.linkRow}>
+                <Text style={styles.link}>Know the trail's name? Add it from OpenStreetMap →</Text>
+              </Pressable>
+            ) : (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Add a trail</Text>
               <Text style={styles.meta}>Any named trail around Wellesley/MetroWest, from OpenStreetMap.</Text>
@@ -1704,6 +1728,7 @@ export default function App() {
                 <Button title="Add" onPress={importTrail} disabled={offline || busy || query.trim().length < 2} />
               </View>
             </View>
+            )}
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{offline ? 'Downloaded trails' : 'Trails'}</Text>
@@ -1711,21 +1736,37 @@ export default function App() {
               {offline && visibleTrails.length === 0 && (
                 <Text style={styles.body}>Nothing downloaded. Go online and open a trail to download it.</Text>
               )}
-              {visibleTrails.some((t) => t.featured) && <Text style={styles.label}>Well-known Massachusetts hikes</Text>}
+              {visibleTrails.some((t) => t.featured) && <Text style={styles.label}>Well-known Massachusetts hikes, easy to hard</Text>}
               {visibleTrails
                 .filter((t) => t.featured)
                 .sort((a, b) => (a.difficultyScore ?? 0) - (b.difficultyScore ?? 0))
                 .map((t) => (
-                  <Pressable key={t.id} onPress={() => openTrail(t.id)} style={styles.trailRow} accessibilityLabel={`Featured trail ${t.name}`}>
-                    <Text style={styles.trailName}>
-                      {t.name}
-                      {packages[t.id] ? '  ✓ downloaded' : ''}
-                    </Text>
-                    <Text style={styles.meta}>
-                      {t.town} · {(t.distanceMeters / 1609.344).toFixed(1)} mi · +{Math.round(t.elevationGainMeters * 3.28084)} ft · ~{formatMinutes(t.estimatedMinutes ?? 0)}
-                    </Text>
-                    {t.blurb ? <Text style={styles.meta}>{t.blurb}</Text> : null}
-                    {t.difficulty && <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>{t.difficulty}</Text>}
+                  <Pressable
+                    key={t.id}
+                    onPress={() => openTrail(t.id)}
+                    style={(state) => [styles.trailCard, (state.pressed || (state as { hovered?: boolean }).hovered) && styles.trailCardHover]}
+                    accessibilityLabel={`Featured trail ${t.name}`}
+                  >
+                    {t.coverPhotoUrl && !offline ? (
+                      <Image source={{ uri: t.coverPhotoUrl }} style={styles.trailCover} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.trailCover, styles.trailCoverEmpty]}>
+                        <Text style={{ fontSize: 28 }}>🌲</Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={styles.trailName} numberOfLines={2}>
+                        {t.name}
+                      </Text>
+                      <Text style={styles.meta}>
+                        {t.town} · {(t.distanceMeters / 1609.344).toFixed(1)} mi · +{Math.round(t.elevationGainMeters * 3.28084)} ft · ~{formatMinutes(t.estimatedMinutes ?? 0)}
+                      </Text>
+                      {t.blurb ? <Text style={styles.meta} numberOfLines={2}>{t.blurb}</Text> : null}
+                      <View style={styles.row}>
+                        {t.difficulty && <Text style={[styles.diffBadge, styles[`diff_${t.difficulty}`]]}>{t.difficulty}</Text>}
+                        {packages[t.id] && <Text style={[styles.diffBadge, styles.savedBadge]}>✓ saved offline</Text>}
+                      </View>
+                    </View>
                   </Pressable>
                 ))}
               {visibleTrails.some((t) => t.featured) && visibleTrails.some((t) => !t.featured) && <Text style={styles.label}>Other trails</Text>}
@@ -1933,6 +1974,7 @@ export default function App() {
           </>
         )}
         <Text style={styles.footer}>Map data © OpenStreetMap contributors · Photos: Wikimedia Commons (credited per photo) · demo build</Text>
+        </View>
       </ScrollView>
       <EmergencyScreen
         visible={sosOpen}
@@ -1952,7 +1994,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f3f6f2' },
+  screen: { flex: 1, backgroundColor: '#eef3ef' },
   landing: { flex: 1, backgroundColor: BRAND.green },
   landingInner: { padding: 24, paddingTop: 48, gap: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
   landingHero: { alignItems: 'center', gap: 6 },
@@ -1968,9 +2010,22 @@ const styles = StyleSheet.create({
   landingNoteBody: { fontSize: 14, color: '#2f4a3a', lineHeight: 20 },
   landingButton: { backgroundColor: BRAND.white, borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   landingButtonText: { fontSize: 18, fontWeight: '900', color: BRAND.green },
-  header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 },
-  title: { fontSize: 28, fontWeight: '800', color: BRAND.greenDark },
-  subtitle: { fontSize: 14, color: '#4f6b5a' },
+  headerBar: { backgroundColor: BRAND.green, paddingBottom: 6 },
+  header: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 10, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  title: { fontSize: 26, fontWeight: '900', color: BRAND.white, letterSpacing: 0.3 },
+  subtitle: { fontSize: 13, color: BRAND.mint, fontWeight: '600' },
+  column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
+  heroCard: { borderWidth: 0, borderTopWidth: 4, borderTopColor: BRAND.greenLight, paddingTop: 18 },
+  heroTitle: { fontSize: 22, fontWeight: '900', color: BRAND.greenDark },
+  chip: { borderWidth: 1, borderColor: '#b9d6c3', backgroundColor: '#f2f8f4', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  chipText: { fontSize: 13, color: BRAND.greenDark, fontWeight: '600' },
+  linkRow: { marginHorizontal: 16, marginTop: 10, paddingVertical: 4 },
+  link: { color: BRAND.green, fontWeight: '700', fontSize: 14 },
+  trailCard: { flexDirection: 'row', gap: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: '#e3eae5', backgroundColor: '#fbfdfb', alignItems: 'center' },
+  trailCardHover: { borderColor: BRAND.greenLight, backgroundColor: '#f2f8f4' },
+  trailCover: { width: 96, height: 96, borderRadius: 10, backgroundColor: '#dfe7e1' },
+  trailCoverEmpty: { alignItems: 'center', justifyContent: 'center' },
+  savedBadge: { backgroundColor: '#e0eefc', color: '#1d4f8a' },
   netBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1989,9 +2044,9 @@ const styles = StyleSheet.create({
   readyTitle: { fontSize: 19, fontWeight: '800', color: '#1b3a2a' },
   readyItem: { fontSize: 15, color: '#1b3a2a' },
   readyAdvice: { fontSize: 14, color: '#2b3a31', marginTop: 4, fontWeight: '600' },
-  keepOpen: { marginHorizontal: 16, marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: '#fde3e1', borderWidth: 1, borderColor: '#e0a19b' },
-  keepOpenTitle: { fontSize: 15, fontWeight: '800', color: '#8c1d18' },
-  keepOpenText: { fontSize: 13, color: '#5c1a16', marginTop: 2 },
+  keepOpen: { marginHorizontal: 16, marginTop: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#fff7e6', borderWidth: 1, borderColor: '#f1d9a6' },
+  keepOpenTitle: { fontSize: 13, fontWeight: '800', color: '#7a4a00' },
+  keepOpenText: { fontSize: 13, color: '#5e4a26' },
   chat: { gap: 6 },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#d5ded7' },
   diffBadge: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, marginTop: 2, overflow: 'hidden' },
@@ -1999,7 +2054,7 @@ const styles = StyleSheet.create({
   diff_moderate: { backgroundColor: '#fdf0d5', color: '#8a5a00' },
   diff_hard: { backgroundColor: '#fde3e1', color: '#8c1d18' },
   bubble: { padding: 10, borderRadius: 12, maxWidth: '92%' },
-  bubbleYou: { alignSelf: 'flex-end', backgroundColor: '#dfe9f7' },
+  bubbleYou: { alignSelf: 'flex-end', backgroundColor: BRAND.green },
   bubbleOffgrid: { alignSelf: 'flex-start', backgroundColor: '#e3f0e6' },
   bubbleText: { fontSize: 14, color: '#1b3a2a' },
   replyBox: { marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: '#e3f0e6', borderWidth: 1, borderColor: '#9cc8a8', gap: 8 },
@@ -2012,12 +2067,25 @@ const styles = StyleSheet.create({
   guessTitle: { fontSize: 20, fontWeight: '800', color: '#1b3a2a' },
   compareThumb: { width: 96, height: 72, borderRadius: 8, backgroundColor: '#dfe7e1' },
   compareRef: { borderWidth: 2, borderColor: '#2e7d4f' },
-  card: { backgroundColor: '#fff', marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 14, gap: 10 },
-  pickCard: { borderWidth: 2, borderColor: '#1565c0' },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: '#1b3a2a' },
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 14,
+    padding: 16,
+    borderRadius: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#e3eae5',
+    shadowColor: '#1b3a2a',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  pickCard: { borderWidth: 2, borderColor: BRAND.greenLight },
+  cardTitle: { fontSize: 18, fontWeight: '800', color: '#1b3a2a' },
   body: { fontSize: 15, lineHeight: 21, color: '#2b3a31' },
   meta: { fontSize: 13, color: '#5d6f64' },
-  label: { fontSize: 13, fontWeight: '700', color: '#1b3a2a', marginTop: 4 },
+  label: { fontSize: 12, fontWeight: '800', color: '#5d6f64', marginTop: 4, textTransform: 'uppercase', letterSpacing: 0.6 },
   input: {
     flex: 1,
     minWidth: 160,
@@ -2030,7 +2098,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   trailRow: { paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#d5ded7' },
-  trailName: { fontSize: 16, fontWeight: '600', color: '#1b3a2a' },
+  trailName: { fontSize: 16, fontWeight: '800', color: '#1b3a2a' },
   mapWrap: { backgroundColor: '#e8efe6', borderRadius: 10, overflow: 'hidden' },
   zoomBar: { position: 'absolute', top: 8, right: 8, gap: 6 },
   zoomBtn: {
@@ -2053,7 +2121,7 @@ const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   previewCell: { flex: 1, maxWidth: '25%' },
   previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },
-  demoNetBtn: { backgroundColor: '#1b3a2a', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, marginRight: 8, alignItems: 'center' },
+  demoNetBtn: { backgroundColor: 'rgba(0,0,0,0.25)', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, marginRight: 8, alignItems: 'center' },
   demoNetText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   demoNetSub: { color: '#cfe3d6', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   readyNote: { fontSize: 14, fontWeight: '700', color: '#2e7d4f' },
@@ -2076,12 +2144,12 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7, marginTop: 4 },
   row: { flexDirection: 'row', gap: 8, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center' },
-  primary: { backgroundColor: '#2e7d4f' },
-  secondary: { backgroundColor: '#e3ece5' },
-  selected: { backgroundColor: '#1565c0' },
+  button: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center' },
+  primary: { backgroundColor: BRAND.green },
+  secondary: { backgroundColor: '#eaf1ec', borderWidth: 1, borderColor: '#d3e1d7' },
+  selected: { backgroundColor: BRAND.greenDark },
   demo: { backgroundColor: '#fdf0d5', borderWidth: 1, borderColor: '#f2b134', borderStyle: 'dashed' },
-  buttonText: { color: '#fff', fontWeight: '600' },
+  buttonText: { color: '#fff', fontWeight: '700' },
   status: { marginHorizontal: 16, marginTop: 8, color: '#2e7d4f' },
   error: { marginHorizontal: 16, marginTop: 8, color: '#b3261e' },
   footer: { textAlign: 'center', marginTop: 24, fontSize: 11, color: '#7b8b81' },
