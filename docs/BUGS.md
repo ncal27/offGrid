@@ -47,6 +47,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-039 | `backend/test/integration/seasonalPhotos.test.ts` ("leaves out photos that are not of the trail…"), shown to fail before the fix |
 | BUG-040 | `mobile/test/integration/appSupport.test.ts` ("a stalled photo never stops save for offline", "a slow search ends with a clear message"), shown to fail before the fix |
 | BUG-041 | `backend/test/integration/seasonalPhotos.test.ts` ("checks what a photo shows, not just its name…"), shown to fail before the fix |
+| BUG-042 | `mobile/test/integration/appStatusBar.test.ts` ("uses a dark status bar everywhere…"), shown to fail before the fix |
 
 ## Review log
 
@@ -62,6 +63,17 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-042 — unreadable phone status bar on the landing page
+
+- **Severity:** Low (native phones only; the web demo ignores it).
+- **Where:** `app/App.tsx`, landing page.
+- **What happened:** the landing page kept `StatusBar style="light"` from the
+  old dark-green design, so after the switch to Lexi's cream background the
+  phone's clock and battery icons were white on cream.
+- **Fix:** dark status bar, like every other screen.
+- **Guarded by:** `appStatusBar.test.ts` (reads `App.tsx`; the app has no test
+  runner of its own).
 
 ### BUG-041 — an otter in a zoo (and a dog, lichen, an aerial view) shown as trail photos
 

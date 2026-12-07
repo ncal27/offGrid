@@ -1516,7 +1516,7 @@ export default function App() {
     // Landing page: what OffGrid is, then the safety note to accept.
     return (
       <SafeAreaView style={styles.landing}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <ScrollView contentContainerStyle={styles.landingInner}>
           <View style={styles.landingHero}>
             <FullLogo width={340} />

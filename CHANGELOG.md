@@ -67,6 +67,7 @@ differs from the last release.
 - Blue Hills: the main route is now a 3.2-mile loop from the Trailside Museum over Great Blue Hill, Eliot Tower, Wolcott and Hemenway Hills (was a 0.9-mile Skyline piece); places and photos unchanged; trail version 2, so downloaded copies show as out of date. (Team, Claude Code, 2026-11-30)
 
 ### Fixed
+- Landing page: the phone's clock and battery bar is dark again, so it's readable on the cream background (BUG-042). (Team, Claude Code, 2026-12-07)
 - Trail names from OpenStreetMap read cleanly: blaze shorthand like "East Side Trail (blue rctgl.)" shows as "East Side Trail" (display only; the raw name is still used to look the trail up), and "1 trail" is no longer "1 trails". Found in the pre-demo run-through. (Team, Claude Code, 2026-12-07)
 - Nothing in the app waits forever: a photo download gives up after 15 s (the rest still save and "Ready to hike" appears), and a server request after 90 s with a clear message (BUG-040). (Team, Claude Code, 2026-12-07)
 - Photo checker: trail photos are also judged by what Wikimedia files them under (and Flickr tags), so animals (a zoo otter, a dog), insects, plant and fungus close-ups, indoor shots, people and aerial views are left out; the built-in trails' photos were audited the same way and seven removed (BUG-041). (Team, Claude Code, 2026-12-07)
