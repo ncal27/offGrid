@@ -1,5 +1,7 @@
 # OffGrid demo script
 
+*Go off grid. Never out of reach.*
+
 **The one-line pitch:** *Strava records your hike, AllTrails finds it. OffGrid gets you
 through it when there's no signal.*
 
@@ -116,8 +118,8 @@ finding trails and reading reviews. Both put offline maps behind a
 subscription, and neither can tell you where you are from a photo, or ask
 the hikers ahead of you whether that washout is still there. OffGrid is built
 around the time without signal: the whole trip in one free download, a photo
-check when GPS is weak, and hazards confirmed by other hikers. Plan online.
-Hike offline."*
+check when GPS is weak, and hazards confirmed by other hikers. Go off grid.
+Never out of reach."*
 
 ---
 

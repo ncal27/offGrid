@@ -1,5 +1,7 @@
 # OffGrid
 
+*Go off grid. Never out of reach.*
+
 Plan a hike while you have signal, download it, then navigate fully offline
 — no wifi, no cell — using your phone's GPS (which works without a network
 connection) plus a photo-based landmark confirmation feature for when GPS is
