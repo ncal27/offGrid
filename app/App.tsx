@@ -39,7 +39,7 @@ import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, insta
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
 import { cellShade, contourInterval, contourSegments, gridPoint, gridRange, profileOf, shadedReliefColor } from '../mobile/src/core/terrain';
 import { EmergencyScreen, HikePanel, TellAFriend, useHike, WeatherCard } from './hike';
-import { BRAND, Logo } from './Logo';
+import { BRAND, FullLogo, Wordmark } from './Logo';
 
 /**
  * Speech-to-text for "Plan by voice". In browsers that have it (Chrome, Edge,
@@ -170,7 +170,7 @@ const KIND_COLOR: Record<NonNullable<Waypoint['kind']>, string> = {
   viewpoint: '#7b1fa2',
   landmark: '#455a64',
   junction: '#455a64',
-  point: '#2e7d4f',
+  point: BRAND.green,
 };
 const KIND_LABEL: Record<NonNullable<Waypoint['kind']>, string> = {
   trailhead: 'Trailhead',
@@ -487,7 +487,7 @@ function RouteMap({
           return (
             <G key={w.id}>
               {selected && <Circle cx={p.x} cy={p.y} r={12 / z} fill="none" stroke={KIND_COLOR[w.kind ?? 'point']} strokeWidth={3 / z} />}
-              <Circle cx={p.x} cy={p.y} r={6.5 / z} fill={w.kind ? KIND_COLOR[w.kind] : '#fff'} stroke={w.kind ? '#fff' : '#2e7d4f'} strokeWidth={2.5 / z} />
+              <Circle cx={p.x} cy={p.y} r={6.5 / z} fill={w.kind ? KIND_COLOR[w.kind] : '#fff'} stroke={w.kind ? '#fff' : BRAND.green} strokeWidth={2.5 / z} />
               <SvgText
                 x={p.x + (right ? -10 : 10) / z}
                 y={p.y + 4 / z}
@@ -1476,11 +1476,8 @@ export default function App() {
   const header = (
     <View style={styles.headerBar}>
     <View style={[styles.header, { flexDirection: 'row', alignItems: 'center' }]}>
-      <Logo size={44} />
-      <View style={{ flex: 1, marginLeft: 10 }}>
-        <Text style={styles.title}>OffGrid</Text>
-        <Text style={styles.subtitle}>Plan online. Hike offline.</Text>
-      </View>
+      <Wordmark height={46} />
+      <View style={{ flex: 1 }} />
       {accepted && (
         <Pressable
           accessibilityRole="button"
@@ -1508,11 +1505,7 @@ export default function App() {
         <StatusBar style="light" />
         <ScrollView contentContainerStyle={styles.landingInner}>
           <View style={styles.landingHero}>
-            <Logo size={148} />
-            <Text style={styles.landingTitle} accessibilityRole="header">
-              OffGrid
-            </Text>
-            <Text style={styles.landingTagline}>Plan online. Hike offline.</Text>
+            <FullLogo width={340} />
           </View>
           <View style={styles.landingFeatures}>
             {[
@@ -1994,26 +1987,22 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#eef3ef' },
-  landing: { flex: 1, backgroundColor: BRAND.green },
+  screen: { flex: 1, backgroundColor: '#f7f2e8' },
+  landing: { flex: 1, backgroundColor: BRAND.cream },
   landingInner: { padding: 24, paddingTop: 48, gap: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
   landingHero: { alignItems: 'center', gap: 6 },
-  landingTitle: { fontSize: 44, fontWeight: '900', color: BRAND.white, letterSpacing: 0.5, marginTop: 8 },
-  landingTagline: { fontSize: 18, color: BRAND.mint, fontWeight: '600' },
-  landingFeatures: { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 18, padding: 16, gap: 14 },
+  landingFeatures: { backgroundColor: BRAND.white, borderRadius: 18, padding: 16, gap: 14, borderWidth: 1, borderColor: '#ece2cf' },
   landingFeature: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   landingIcon: { fontSize: 26, width: 36, textAlign: 'center' },
-  landingFeatureTitle: { fontSize: 16, fontWeight: '800', color: BRAND.white },
-  landingFeatureSub: { fontSize: 13, color: BRAND.mint },
-  landingNote: { backgroundColor: BRAND.white, borderRadius: 18, padding: 16, gap: 6 },
+  landingFeatureTitle: { fontSize: 16, fontWeight: '800', color: BRAND.greenDark },
+  landingFeatureSub: { fontSize: 13, color: '#5d6b5e' },
+  landingNote: { backgroundColor: BRAND.white, borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: '#ece2cf' },
   landingNoteTitle: { fontSize: 16, fontWeight: '800', color: BRAND.greenDark },
   landingNoteBody: { fontSize: 14, color: '#2f4a3a', lineHeight: 20 },
-  landingButton: { backgroundColor: BRAND.white, borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
-  landingButtonText: { fontSize: 18, fontWeight: '900', color: BRAND.green },
-  headerBar: { backgroundColor: BRAND.green, paddingBottom: 6 },
+  landingButton: { backgroundColor: BRAND.green, borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
+  landingButtonText: { fontSize: 18, fontWeight: '900', color: BRAND.white },
+  headerBar: { backgroundColor: BRAND.cream, borderBottomWidth: 1, borderBottomColor: '#ece2cf' },
   header: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 10, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  title: { fontSize: 26, fontWeight: '900', color: BRAND.white, letterSpacing: 0.3 },
-  subtitle: { fontSize: 13, color: BRAND.mint, fontWeight: '600' },
   column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   heroCard: { borderWidth: 0, borderTopWidth: 4, borderTopColor: BRAND.greenLight, paddingTop: 18 },
   heroTitle: { fontSize: 22, fontWeight: '900', color: BRAND.greenDark },
@@ -2039,7 +2028,7 @@ const styles = StyleSheet.create({
   netBarOffline: { backgroundColor: '#fdecc8' },
   netTitle: { fontSize: 15, fontWeight: '700', color: '#1b3a2a' },
   proof: { fontSize: 13, fontWeight: '700', color: '#8a4b00', marginTop: 2 },
-  readyCard: { marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 14, backgroundColor: '#e3f4e8', borderWidth: 2, borderColor: '#2e7d4f', gap: 6 },
+  readyCard: { marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 14, backgroundColor: '#e3f4e8', borderWidth: 2, borderColor: BRAND.green, gap: 6 },
   readyCardWarn: { backgroundColor: '#fdf3dc', borderColor: '#d99a00' },
   readyTitle: { fontSize: 19, fontWeight: '800', color: '#1b3a2a' },
   readyItem: { fontSize: 15, color: '#1b3a2a' },
@@ -2059,14 +2048,14 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 14, color: '#1b3a2a' },
   replyBox: { marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: '#e3f0e6', borderWidth: 1, borderColor: '#9cc8a8', gap: 8 },
   offlineBtn: { backgroundColor: '#1b3a2a', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 12 },
-  offlineBtnOn: { backgroundColor: '#2e7d4f' },
+  offlineBtnOn: { backgroundColor: BRAND.green },
   offlineBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   thumbMissing: { alignItems: 'center', justifyContent: 'center' },
   thumbPending: { borderWidth: 2, borderColor: '#5d6f64', borderStyle: 'dashed' },
   guess: { gap: 6, padding: 12, borderRadius: 12, backgroundColor: '#eef4ef' },
   guessTitle: { fontSize: 20, fontWeight: '800', color: '#1b3a2a' },
   compareThumb: { width: 96, height: 72, borderRadius: 8, backgroundColor: '#dfe7e1' },
-  compareRef: { borderWidth: 2, borderColor: '#2e7d4f' },
+  compareRef: { borderWidth: 2, borderColor: BRAND.green },
   card: {
     backgroundColor: '#fff',
     marginHorizontal: 16,
@@ -2121,15 +2110,15 @@ const styles = StyleSheet.create({
   previewRow: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   previewCell: { flex: 1, maxWidth: '25%' },
   previewImg: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: '#dfe7e1' },
-  demoNetBtn: { backgroundColor: 'rgba(0,0,0,0.25)', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, marginRight: 8, alignItems: 'center' },
+  demoNetBtn: { backgroundColor: BRAND.greenDark, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, marginRight: 8, alignItems: 'center' },
   demoNetText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   demoNetSub: { color: '#cfe3d6', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  readyNote: { fontSize: 14, fontWeight: '700', color: '#2e7d4f' },
-  backBig: { backgroundColor: '#1f4d36', marginHorizontal: 16, marginTop: 12, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 14 },
+  readyNote: { fontSize: 14, fontWeight: '700', color: BRAND.green },
+  backBig: { backgroundColor: BRAND.greenDark, marginHorizontal: 16, marginTop: 12, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 14 },
   backBigText: { color: '#ffffff', fontSize: 18, fontWeight: '900' },
   backBigSub: { color: '#cfe3d6', fontSize: 13, fontWeight: '600', marginTop: 2 },
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 10, flexShrink: 1 },
-  hikeOnBanner: { backgroundColor: '#e3f1e8', borderColor: '#2e7d4f', borderWidth: 1, borderRadius: 12, marginHorizontal: 16, marginTop: 10, padding: 12, gap: 8 },
+  hikeOnBanner: { backgroundColor: '#e3f1e8', borderColor: BRAND.green, borderWidth: 1, borderRadius: 12, marginHorizontal: 16, marginTop: 10, padding: 12, gap: 8 },
   hikeOnText: { fontWeight: '800', color: '#1b3a2a' },
   mapLegend: { position: 'absolute', left: 8, bottom: 4, fontSize: 9, color: '#4f5b52', backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 4, borderRadius: 4 },
   sosBtn: { backgroundColor: '#c62828', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12 },
@@ -2150,7 +2139,7 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: BRAND.greenDark },
   demo: { backgroundColor: '#fdf0d5', borderWidth: 1, borderColor: '#f2b134', borderStyle: 'dashed' },
   buttonText: { color: '#fff', fontWeight: '700' },
-  status: { marginHorizontal: 16, marginTop: 8, color: '#2e7d4f' },
+  status: { marginHorizontal: 16, marginTop: 8, color: BRAND.green },
   error: { marginHorizontal: 16, marginTop: 8, color: '#b3261e' },
   footer: { textAlign: 'center', marginTop: 24, fontSize: 11, color: '#7b8b81' },
 });

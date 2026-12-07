@@ -374,7 +374,7 @@ const s = StyleSheet.create({
   warn: { fontSize: 14, fontWeight: '700', color: '#a15c00' },
   back: { fontSize: 14, color: '#0d47a1', fontWeight: '600' },
   bar: { height: 10, backgroundColor: '#e3ebe5', borderRadius: 5, overflow: 'hidden' },
-  barFill: { height: 10, backgroundColor: '#2e7d4f' },
+  barFill: { height: 10, backgroundColor: '#48664c' },
   alert: { backgroundColor: '#fff3e0', borderRadius: 10, padding: 10, gap: 6 },
   alertOff: { backgroundColor: '#fde7e7', borderWidth: 1, borderColor: '#e57373' },
   alertTitle: { fontWeight: '800', color: '#9b1c1c' },

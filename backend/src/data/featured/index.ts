@@ -13,12 +13,12 @@ import { NOT_A_LANDSCAPE } from '../../services/trailPhotoService';
 const COVER: Record<string, string> = {
   'walden-pond': 'commons-37206380', // the pond in November
   'noanet-peak': 'commons-59643929', // Upper Mill Pond
-  'blue-hills-great-blue-hill': 'commons-163603350', // fall on the Skyline Trail
+  'blue-hills-great-blue-hill': 'commons-163603268', // fall foliage from the summit
   'middlesex-fells-skyline': 'commons-108059123', // Sheepfold meadow
   'wachusett-summit': 'commons-54077833', // the peak
 };
-/** Near the trail but not of it (a highway sign, a close-up of paving). */
-const NOT_OF_THE_TRAIL = new Set(['commons-70068009', 'commons-102058140']);
+/** Near the trail but not of it (a highway sign, a close-up of paving, an animal). */
+const NOT_OF_THE_TRAIL = new Set(['commons-70068009', 'commons-102058140', 'commons-163603350']); // + a close-up of an animal
 
 const clean = (photos: LandmarkPhoto[]) => photos.filter((p) => !NOT_OF_THE_TRAIL.has(p.id) && !NOT_A_LANDSCAPE.test(p.title ?? ''));
 function coverOf(trailId: string, photos: LandmarkPhoto[]): string | undefined {
