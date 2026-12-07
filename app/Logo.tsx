@@ -1,5 +1,5 @@
 /**
- * The OffGrid logo: mountains, pines and a winding trail under a location
+ * The OffGrid logo (designed by Lexi): mountains, pines and a winding trail under a location
  * arc, with the OFFGRID wordmark (a compass in the O).
  *
  * - assets/icon.png (and favicon, Android icons): the simple square logo,
