@@ -54,14 +54,47 @@ export class Dictation {
  * used to be saved and counted as a "photo saved on this device" (BUG-030),
  * so "You're ready to hike" could be shown without the photos.
  */
-export async function fetchImage(url: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
-  const res = await fetchImpl(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const blob = await res.blob();
+export async function fetchImage(url: string, fetchImpl: typeof fetch = fetch, timeoutMs = 15_000): Promise<Blob> {
+  // A photo that never arrives used to hang "save for offline" forever (BUG-040).
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  return withTimeout(
+    (async () => {
+      const res = await fetchImpl(url, controller ? { signal: controller.signal } : undefined);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      return checkedImage(res, blob);
+    })(),
+    timeoutMs,
+    'Photo took too long to download',
+    () => controller?.abort(),
+  );
+}
+
+function checkedImage(res: Response, blob: Blob): Blob {
   const type = (res.headers.get('content-type') ?? blob.type ?? '').toLowerCase();
   if (!type.startsWith('image/')) throw new Error(`not an image (${type || 'unknown type'})`);
   if (blob.size === 0) throw new Error('empty image');
   return blob.type ? blob : new Blob([blob], { type });
+}
+
+/** Rejects with `message` if `work` hasn't finished within `ms` (and calls `onTimeout`, e.g. to cancel it). */
+export function withTimeout<T>(work: Promise<T>, ms: number, message: string, onTimeout?: () => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      onTimeout?.();
+      reject(new TimeoutError(message));
+    }, ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Something took longer than OffGrid is willing to wait. */
+export class TimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TimeoutError';
+  }
 }
 
 export class OfflineError extends Error {
@@ -150,6 +183,9 @@ export class ApiError extends Error {
 export function describeFailure(err: unknown): string {
   if (err instanceof OfflineError) {
     return 'You\'re in offline mode (the Go offline button is on). Press "Back online" to plan.';
+  }
+  if (err instanceof TimeoutError) {
+    return 'That took too long: the map servers are slow right now. Try again in a minute, or pick one of the well-known trails below (they\'re built in).';
   }
   if (err instanceof ApiError) {
     if (err.code === 'openstreetmap_unavailable') {

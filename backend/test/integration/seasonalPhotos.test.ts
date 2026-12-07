@@ -15,12 +15,13 @@ const TRAIL: Trail = {
   ], elevationProfile: [], version: 1,
 };
 let pageId = 1;
-const page = (date: string, opts: { title?: string; lat?: number; lon?: number; noCoords?: boolean } = {}) => {
+const page = (date: string, opts: { title?: string; lat?: number; lon?: number; noCoords?: boolean; categories?: string[] } = {}) => {
   const id = pageId++;
   return {
     pageid: id,
     title: opts.title ?? `File:Walden Pond ${id}.jpg`,
     ...(opts.noCoords ? {} : { coordinates: [{ lat: opts.lat ?? 42.4401, lon: opts.lon ?? -71.3401 }] }),
+    ...(opts.categories ? { categories: opts.categories.map((c) => ({ ns: 14, title: `Category:${c}` })) } : {}),
     imageinfo: [{ mime: 'image/jpeg', width: 3000, thumburl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/W${id}.jpg/1024px-W${id}.jpg`,
       extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, DateTimeOriginal: { value: date }, Artist: { value: 'Someone' } } }],
   };
@@ -86,6 +87,7 @@ describe('Use case: photos that show every season', () => {
       photos: { photo: [
         { id: '111', owner: 'me@N01', ownername: 'Snowy Hiker', license: '4', datetaken: '2022-02-10 09:00:00', latitude: '42.4402', longitude: '-71.3399', title: 'Walden in snow', url_n: 'https://live.staticflickr.com/1/111_a_n.jpg', url_c: 'https://live.staticflickr.com/1/111_a_c.jpg' },
         { id: '222', owner: 'x', ownername: 'NC', license: '2', datetaken: '2022-10-10 09:00:00', latitude: '42.4402', longitude: '-71.3399', title: 'Non-commercial only', url_n: 'https://live.staticflickr.com/1/222_n.jpg', url_c: 'https://live.staticflickr.com/1/222_c.jpg' },
+        { id: '444', owner: 'z', ownername: 'Wildlife fan', license: '4', datetaken: '2022-02-10 09:00:00', latitude: '42.4402', longitude: '-71.3399', title: 'Cute', tags: 'squirrel wildlife walden', url_n: 'https://live.staticflickr.com/1/444_n.jpg', url_c: 'https://live.staticflickr.com/1/444_c.jpg' },
         { id: '333', owner: 'y', ownername: 'Evil', license: '4', datetaken: '2022-10-10 09:00:00', latitude: '42.4402', longitude: '-71.3399', title: 'Elsewhere', url_n: 'https://evil.example/333.jpg', url_c: 'https://evil.example/333.jpg' },
       ] },
     }));
@@ -106,6 +108,27 @@ describe('Use case: photos that show every season', () => {
     _setCommonsFetcherForTests(async () => answer(...offTopic, good));
     const photos = await findTrailPhotos(TRAIL);
     expect(photos.map((p) => p.title)).toEqual(['Upper Mill Pond in the Noanet Woodlands']);
+  });
+
+  it("checks what a photo shows, not just its name: Wikimedia's categories catch the zoo otter, a spider, a plant close-up, a bedroom, a family snapshot and an aerial view (Ironhide: BUG-041)", async () => {
+    const shot = (n: number, categories: string[]) => page('2010:10:23 12:00:00', { title: `File:2010-10-23 Blue Hills ${n}.JPG`, categories });
+    _setCommonsFetcherForTests(async () =>
+      answer(
+        shot(34, ['1 mammal', 'Blue Hills Reservation', 'Lontra canadensis in zoos', 'Zoos in Massachusetts']),
+        shot(35, ['Spiders of Massachusetts', 'Zygoballus nervosus']),
+        shot(36, ['Conopholis americana']),
+        shot(37, ['Bedrooms in museums']),
+        shot(38, ['User page images']),
+        shot(39, ['Aerial photographs of Wakefield, Massachusetts']),
+        shot(40, ['Unidentified foliose lichens', 'Walden Pond']),
+        shot(41, ['Cockapoo']), // "Sheepfold 4" at the Fells is a photo of a dog
+        shot(2, ['Eliot Tower', 'Blue Hills Reservation']),
+        shot(3, ['Views from Eliot Tower', 'Autumn in Massachusetts']),
+        shot(4, []), // no categories: judged by its title alone
+      ),
+    );
+    const photos = await findTrailPhotos(TRAIL);
+    expect(photos.map((p) => p.title).sort()).toEqual(['2010-10-23 Blue Hills 2', '2010-10-23 Blue Hills 3', '2010-10-23 Blue Hills 4']);
   });
 
   it('is reliable: retries once when Wikimedia says "busy", remembers answers, and still returns photos if some searches fail', async () => {

@@ -46,6 +46,24 @@ export const FREE_LICENSE = /^(CC0|CC BY(-SA)? [\d.]+|CC BY(-SA)?|Public domain|
  */
 export const NOT_A_LANDSCAPE =
   /iNaturalist|\.(svg|tiff?|pdf|gif)$|map|logo|diagram|chart|plan of|interior|\bdolls?\b|\beating\b|\bcereal\b|^(File:)?[A-Z][a-z]+ [a-z]+ \d{5,}\b/i;
+/**
+ * What a photo shows, from Wikimedia's categories or Flickr's tags: animals,
+ * insects, plant and fungus close-ups, indoor shots, people, aerial views.
+ * None of these show what the trail looks like or help "Where am I?" (BUG-041:
+ * an otter in the Blue Hills Trailside Museum zoo, titled only "2010-10-23 Blue
+ * Hills 34", was shown as a trail photo).
+ */
+const NOT_A_VIEW =
+  /\b(mammals?|birds?|aves|insects?|spiders?|arachnids?|animals?|reptiles?|amphibians?|snakes?|turtles?|frogs?|fish(es)?|butterfl(y|ies)|moths?|beetles?|dragonfl(y|ies)|bees|wasps?|zoos?|carnivora|rodents?|squirrels?|chipmunks?|deer|dogs?|puppies|cockapoos?|labradors?|retrievers?|terriers?|poodles?|beagles?|spaniels?|huskies|cats?|horses?|cattle|lichens?|fungi|mushrooms?|mosses|interiors?|bedrooms?|kitchens?|people|portraits?|selfies?|user page images|children|families|weddings?|exhibits?|aerial)\b/i;
+/** A species name ("Conopholis americana", "Zygoballus nervosus"): a close-up of a living thing. */
+const SPECIES = /^[A-Z][a-z]{2,} ([a-z]{3,}(us|um|ae|is|ii|ensis|ata|atus|ica|icus|oides|ana|anus|ina|inus|ella|ia|ea|a))$/;
+const NOT_SPECIES = /\b(area|arena|plaza|villa|panorama|camera|data|media|idea|sofa)$/;
+
+/** True when a photo's categories (or tags) say it isn't a view of the trail. */
+export function notATrailView(labels: string[]): boolean {
+  return labels.some((l) => NOT_A_VIEW.test(l) || (SPECIES.test(l) && !NOT_SPECIES.test(l)));
+}
+
 const WIKIMEDIA_IMAGE = /^https:\/\/(upload|thumb)\.wikimedia\.org\//;
 
 export const stripHtml = (s: string) =>
@@ -146,7 +164,9 @@ async function call(source: string, f: CommonsFetcher, params: Record<string, st
 }
 
 const IMAGE_PROPS = {
-  prop: 'imageinfo|coordinates',
+  prop: 'imageinfo|coordinates|categories',
+  clshow: '!hidden', // the descriptive categories ("Eliot Tower", "Lontra canadensis in zoos"), not maintenance ones
+  cllimit: 'max',
   iiprop: 'url|extmetadata|mime|size',
   iiurlwidth: '1024',
   iiextmetadatafilter: 'DateTimeOriginal|Artist|LicenseShortName|LicenseUrl|ObjectName',
@@ -257,6 +277,10 @@ function commonsCandidates(trail: Trail, responses: unknown[], name: string | nu
   for (const page of pages.values()) {
     const title = typeof page.title === 'string' ? page.title : '';
     if (!title || NOT_A_LANDSCAPE.test(title)) continue;
+    const categories: string[] = Array.isArray(page.categories)
+      ? page.categories.map((c: any) => String(c?.title ?? '').replace(/^Category:/, '')).filter(Boolean)
+      : [];
+    if (notATrailView(categories)) continue;
     const info = page.imageinfo?.[0];
     const meta = info?.extmetadata ?? {};
     const license = stripHtml(String(meta.LicenseShortName?.value ?? ''));
@@ -322,7 +346,7 @@ export function flickrSearchParams(at: LatLng, apiKey: string): Record<string, s
     license: Object.keys(FLICKR_FREE_LICENSES).join(','),
     content_types: '0',
     has_geo: '1',
-    extras: 'date_taken,geo,owner_name,license,url_n,url_c',
+    extras: 'date_taken,geo,owner_name,license,url_n,url_c,tags',
     sort: 'interestingness-desc',
     per_page: '60',
     format: 'json',
@@ -353,7 +377,7 @@ function flickrCandidates(trail: Trail, responses: unknown[]): Candidate[] {
       if (!place.id || place.distance > PHOTO_RADIUS_METERS) continue;
       const title = stripHtml(String(p.title ?? '')).slice(0, 120);
       const author = stripHtml(String(p.ownername ?? owner)).slice(0, 120);
-      if (NOT_A_LANDSCAPE.test(title)) continue;
+      if (NOT_A_LANDSCAPE.test(title) || notATrailView(String(p.tags ?? '').split(/\s+/).filter(Boolean))) continue;
       seen.add(id);
       out.push({
         distance: place.distance,

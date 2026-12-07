@@ -34,8 +34,8 @@ import type {
 // Shared, platform-agnostic offline photo matching (resolved via metro.config.js).
 import { confidenceLevel, decodeJpeg, fingerprint, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
 import { afterSearchNotFound, IDLE, pickBestTranscript, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
-import { formatMinutes, miles, SortKey } from '../mobile/src/core/trailDiscovery';
-import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor } from '../mobile/src/core/appSupport';
+import { formatMinutes, miles, SortKey, tidyTrailName } from '../mobile/src/core/trailDiscovery';
+import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor, withTimeout } from '../mobile/src/core/appSupport';
 import type { WhenInfo } from '../mobile/src/core/tripPlannerDialog';
 import { cellShade, contourInterval, contourSegments, gridPoint, gridRange, profileOf, shadedReliefColor } from '../mobile/src/core/terrain';
 import { EmergencyScreen, HikePanel, TellAFriend, useHike, WeatherCard } from './hike';
@@ -133,14 +133,27 @@ const UPLOAD_PATH: Record<QueuedUpload['kind'], string> = {
   photo: '/contributions/photos',
 };
 
+const API_TIMEOUT_MS = 90_000;
+
 async function api<T>(_offline: boolean, method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   // While offline the fetch guard above blocks (and counts) this request.
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const json = await res.json().catch(() => null);
+  // Never wait forever (BUG-040): the server gives up on slow map servers by
+  // about a minute, so 90 s here only catches a hung connection.
+  const controller = new AbortController();
+  const { res, json } = await withTimeout(
+    (async () => {
+      const r = await fetch(`${API_URL}${path}`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+      return { res: r, json: await r.json().catch(() => null) };
+    })(),
+    API_TIMEOUT_MS,
+    'The OffGrid server took too long to answer',
+    () => controller.abort(),
+  );
   if (!res.ok) {
     const err = new ApiError(res.status, json?.error ?? `http_${res.status}`, json?.detail);
     if (json?.details?.[0]) err.message = json.details[0]; // validation reason, for display
@@ -1136,7 +1149,8 @@ export default function App() {
   }, [scrollToTop]);
 
   /** Downloads the chosen trail and its photos, sets the season, and confirms. */
-  const finishPlan = async (trailId: string, name: string, when: WhenInfo) => {
+  const finishPlan = async (trailId: string, rawName: string, when: WhenInfo) => {
+    const name = tidyTrailName(rawName);
     setStatus(`Planning ${name}: downloading the trail, photos and forecast…`);
     const p = await fetchPackage(trailId, when.date ?? new Date());
     setPicked(null);
@@ -1156,7 +1170,7 @@ export default function App() {
 
   /** A trail chosen from "hiking places near …": import it near that town, then plan it. */
   const planNearby = async (trail: NearbyTrail, near: string, when: WhenInfo) => {
-    setChat((c) => [...c.slice(-5), { who: 'offgrid', text: `Planning ${trail.name}…` }]);
+    setChat((c) => [...c.slice(-5), { who: 'offgrid', text: `Planning ${tidyTrailName(trail.name)}…` }]);
     // Featured trails are already on the server: no OpenStreetMap lookup needed.
     if (trail.trailId) return finishPlan(trail.trailId, trail.name, when);
     try {
@@ -1164,7 +1178,7 @@ export default function App() {
       setTrails(await api<TrailSummary[]>(offline, 'GET', '/trails/search'));
       await finishPlan(t.id, t.name, when);
     } catch (e) {
-      say(`Sorry, I couldn't load ${trail.name}. ${describeFailure(e)}`);
+      say(`Sorry, I couldn't load ${tidyTrailName(trail.name)}. ${describeFailure(e)}`);
     }
   };
 
@@ -1585,7 +1599,7 @@ export default function App() {
         {!pkg && hiking.hike && !hiking.hike.summary && (
           <View style={styles.hikeOnBanner} accessibilityLabel="Hike in progress">
             <Text style={styles.hikeOnText}>
-              🥾 Hike in progress: {packages[hiking.hike.trailId]?.trail.name ?? 'your trail'}
+              🥾 Hike in progress: {tidyTrailName(packages[hiking.hike.trailId]?.trail.name ?? 'your trail')}
             </Text>
             <Button title="Return to hike" onPress={() => setOpenTrailId(hiking.hike!.trailId)} />
           </View>
@@ -1623,7 +1637,7 @@ export default function App() {
               {plannerState.step === 'choosing' && (
                 <View style={{ gap: 8 }}>
                   <Text style={styles.label}>
-                    {plannerState.results.length} trails {plannerState.vague ? `in and around ${plannerState.near}` : `within ${plannerState.radiusMiles} mi of ${plannerState.near}`}
+                    {plannerState.results.length} trail{plannerState.results.length === 1 ? "" : "s"} {plannerState.vague ? `in and around ${plannerState.near}` : `within ${plannerState.radiusMiles} mi of ${plannerState.near}`}
                   </Text>
                   <View style={styles.wrap}>
                     {(['closest', 'longest', 'shortest', 'easiest', 'hardest', 'quickest'] as SortKey[]).map((k) => (
@@ -1639,7 +1653,7 @@ export default function App() {
                     <View key={t.name} style={styles.resultRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.trailName}>
-                          {i + 1}. {t.name}
+                          {i + 1}. {tidyTrailName(t.name)}
                         </Text>
                         <Text style={styles.meta}>
                           {t.kind === 'park' ? 'Park: loop mapped and rated when you pick it' : `${miles(t.lengthMeters)} mi · ~${formatMinutes(t.estimatedMinutes)}`} ·{' '}
@@ -1792,7 +1806,7 @@ export default function App() {
           >
             <Text style={styles.backBigText}>← Plan a different hike</Text>
             <Text style={styles.backBigSub} numberOfLines={1}>
-              Now viewing: {pkg.trail.name}
+              Now viewing: {tidyTrailName(pkg.trail.name)}
             </Text>
           </Pressable>
         )}
@@ -1858,7 +1872,7 @@ export default function App() {
         {pkg && (
           <>
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{pkg.trail.name}</Text>
+              <Text style={styles.cardTitle}>{tidyTrailName(pkg.trail.name)}</Text>
               <Text style={styles.meta}>
                 {(pkg.trail.distanceMeters / 1609).toFixed(1)} mi · version {pkg.trailVersion} · saved on this device
               </Text>

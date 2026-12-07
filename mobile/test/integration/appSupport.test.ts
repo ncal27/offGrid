@@ -1,4 +1,4 @@
-import { ApiError, describeFailure, Dictation, fetchImage, installNetworkGuard, joinDictation, OfflineError, readinessFor } from '../../src/core';
+import { ApiError, describeFailure, Dictation, fetchImage, TimeoutError, withTimeout, installNetworkGuard, joinDictation, OfflineError, readinessFor } from '../../src/core';
 
 /**
  * Use case: the app's small behaviours behave: dictation adds to what you've
@@ -147,5 +147,31 @@ describe('Use case: the checklist says how detailed the map is', () => {
     expect(mapLine('heights').text).toBe('Simple map, trail coloured by height (no terrain data for this trail yet)');
     expect(mapLine('simple').text).toBe('Simple map with scale and north arrow (no terrain data for this trail yet)');
     expect(readinessFor({ ...base, mapDetail: 'simple' }).ready).toBe(true);
+  });
+});
+
+describe('Use case: a stalled photo never stops "save for offline" (Ironhide: BUG-040)', () => {
+  it('gives up on a photo that never arrives, so the rest still save and the ready card appears', async () => {
+    const never = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    const started = Date.now();
+    await expect(fetchImage('https://upload.wikimedia.org/slow.jpg', never, 50)).rejects.toThrow(/took too long/);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('also gives up when the headers arrive but the image itself stalls', async () => {
+    const stallBody = (async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'image/jpeg' }), blob: () => new Promise(() => {}) })) as unknown as typeof fetch;
+    await expect(fetchImage('https://upload.wikimedia.org/slow.jpg', stallBody, 50)).rejects.toThrow(/took too long/);
+  });
+});
+
+describe('Use case: a slow search ends with a clear message, not an endless wait (Ironhide: BUG-040)', () => {
+  it('stops waiting and says what to do instead', async () => {
+    const err = await withTimeout(new Promise(() => {}), 30, 'search took too long').catch((e) => e);
+    expect(err).toBeInstanceOf(TimeoutError);
+    expect(describeFailure(err)).toMatch(/took too long.*well-known trails/);
+  });
+
+  it('passes the answer through when it comes in time', async () => {
+    await expect(withTimeout(Promise.resolve(42), 1000, 'x')).resolves.toBe(42);
   });
 });

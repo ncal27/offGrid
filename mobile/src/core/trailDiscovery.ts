@@ -249,6 +249,17 @@ export function parseChoice(text: string, list: NearbyTrail[]): number | null {
   return best ? (best as { i: number }).i : null;
 }
 
+/**
+ * A trail name as people should see it. OpenStreetMap mappers often append
+ * blaze notes ("East Side Trail (blue rctgl.)"); that shorthand is dropped for
+ * display only. Keep the raw name for lookups (it's the import query).
+ */
+export function tidyTrailName(name: string): string {
+  const BLAZE = /\s*\((?=[^()]*\b(?:blue|red|white|yellow|orange|green|black|purple|pink|brown|gr[ae]y|blazed?|blazes|rctgl|rect(?:angle)?|diamond|dot|disc|marker|markers?)\b)[^()]*\)\s*$/i;
+  const tidy = name.replace(BLAZE, '').trim();
+  return tidy || name;
+}
+
 export const miles = (m: number) => (m / METERS_PER_MILE).toFixed(1);
 export function formatMinutes(min: number): string {
   if (min < 60) return `${Math.max(5, Math.round(min / 5) * 5)} min`;
@@ -275,8 +286,8 @@ export function describeResults(list: NearbyTrail[], near: string, radiusMiles: 
     .slice(0, 3)
     .map((t, i) =>
       t.kind === 'park'
-        ? `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: a park, I'll map a loop and rate it when you pick it`
-        : `${i + 1}, ${t.name}${vague && t.town ? ` (${t.town})` : ''}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`,
+        ? `${i + 1}, ${tidyTrailName(t.name)}${vague && t.town ? ` (${t.town})` : ''}: a park, I'll map a loop and rate it when you pick it`
+        : `${i + 1}, ${tidyTrailName(t.name)}${vague && t.town ? ` (${t.town})` : ''}: ${miles(t.lengthMeters)} miles, about ${formatMinutes(t.estimatedMinutes)}, ${t.difficulty}`,
     )
     .join('; ');
   return (

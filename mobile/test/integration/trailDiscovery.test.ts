@@ -1,5 +1,5 @@
 import { NearbyTrail } from '@offgrid/shared';
-import { applyFilter, describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, parsePlace, PlannerAction, respond, showResults, sortTrails } from '../../src/core';
+import { applyFilter, describeResults, formatMinutes, IDLE, parseChoice, parseDiscovery, parsePlace, PlannerAction, respond, showResults, sortTrails, tidyTrailName } from '../../src/core';
 
 /**
  * Use case: "I'm looking for a hiking place near Needham." OffGrid lists the
@@ -224,5 +224,20 @@ describe('Use case: limits in the request are obeyed, with only a small buffer (
     const all = respond(shown.state, 'show all', [], new Date());
     expect(all).toMatchObject({ type: 'show' });
     expect((all as { state: { results: unknown[] } }).state.results).toHaveLength(3);
+  });
+});
+
+describe('Use case: trail names read cleanly in results', () => {
+  it("drops OpenStreetMap blaze shorthand like '(blue rctgl.)' for display, keeps real names", () => {
+    expect(tidyTrailName('East Side Trail (blue rctgl.)')).toBe('East Side Trail');
+    expect(tidyTrailName('Skyline Trail (Blue Blazes)')).toBe('Skyline Trail');
+    expect(tidyTrailName('Pond Loop (white dot)')).toBe('Pond Loop');
+    expect(tidyTrailName('Walden Pond Loop')).toBe('Walden Pond Loop');
+    expect(tidyTrailName('Bay Circuit Trail (Section 3)')).toBe('Bay Circuit Trail (Section 3)');
+    expect(tidyTrailName('Red Dot Trail')).toBe('Red Dot Trail');
+    const list = [{ name: 'East Side Trail (blue rctgl.)', lengthMeters: 4000, distanceFromCenterMeters: 900, difficulty: 'moderate', difficultyScore: 3, estimatedMinutes: 90, center: { lat: 42.27, lng: -71.8 } } as NearbyTrail];
+    const text = describeResults(list, 'Worcester, MA', 5, 'closest');
+    expect(text).toContain('1, East Side Trail: 2.5 miles');
+    expect(text).not.toContain('rctgl');
   });
 });

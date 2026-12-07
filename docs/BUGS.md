@@ -45,6 +45,8 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-037 | `mobile/test/integration/casualConversation.test.ts` ("a direction + a state or region" cases), shown to fail before the fix (got "Western, NY", and trail searches for "Eastern Vermont") |
 | BUG-038 | `mobile/test/integration/trailDiscovery.test.ts` ("limits in the request are obeyed") and `backend/test/integration/nearbyTrails.test.ts` ("applies the limits before trimming the list"), shown to fail before the fix |
 | BUG-039 | `backend/test/integration/seasonalPhotos.test.ts` ("leaves out photos that are not of the trail…"), shown to fail before the fix |
+| BUG-040 | `mobile/test/integration/appSupport.test.ts` ("a stalled photo never stops save for offline", "a slow search ends with a clear message"), shown to fail before the fix |
+| BUG-041 | `backend/test/integration/seasonalPhotos.test.ts` ("checks what a photo shows, not just its name…"), shown to fail before the fix |
 
 ## Review log
 
@@ -60,6 +62,33 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-041 — an otter in a zoo (and a dog, lichen, an aerial view) shown as trail photos
+
+- **Severity:** Medium for the demo (found in the pre-demo check).
+- **Where:** `backend/src/services/trailPhotoService.ts`; featured data.
+- **What happened:** photos were judged by their titles only, and many titles
+  say nothing ("2010-10-23 Blue Hills 34" is an otter at the Trailside Museum
+  zoo; "Sheepfold 4" is a dog).
+- **Fix:** photo searches also fetch each photo's Wikimedia categories
+  (Flickr: tags), and `notATrailView` drops animals, insects, dogs, plant and
+  fungus close-ups (species names), indoor shots, people and aerial views.
+  The built-in photos were checked with the same rule and seven excluded.
+- **Limit:** a photo with no useful categories or title is still judged by its
+  title; there's no image recognition.
+- **Guarded by:** `seasonalPhotos.test.ts` ("checks what a photo shows…").
+
+### BUG-040 — a stalled photo or server request could hang the app
+
+- **Severity:** High for the demo (found in the pre-demo check, by reading the code).
+- **Where:** `fetchImage` (mobile core) and `api()` in `app/App.tsx`.
+- **What happened:** nothing had a time limit. One photo download that never
+  finished kept "save for offline" waiting forever, so the "Ready to hike"
+  card never appeared; a hung server request left the planner waiting.
+- **Fix:** photos give up after 15 s (the others still save, and the card says
+  how many were saved); server requests after 90 s, with "That took too long…
+  pick one of the well-known trails below".
+- **Guarded by:** `appSupport.test.ts` (BUG-040 cases).
 
 ### BUG-039 — trail photos included a house interior, a doll, a spider and someone eating cereal
 
