@@ -1650,7 +1650,10 @@ export default function App() {
             <Text style={styles.hikeOnText}>
               🥾 Hike in progress: {tidyTrailName(packages[hiking.hike.trailId]?.trail.name ?? 'your trail')}
             </Text>
-            <Button title="Return to hike" onPress={() => setOpenTrailId(hiking.hike!.trailId)} />
+            <View style={styles.row}>
+              <Button title="Return to hike" onPress={() => setOpenTrailId(hiking.hike!.trailId)} />
+              <Button title="Cancel hike" kind="secondary" onPress={hiking.cancel} />
+            </View>
           </View>
         )}
 
@@ -1913,6 +1916,7 @@ export default function App() {
             onToggleBack={hiking.toggleBack}
             onEnd={hiking.end}
             onClose={hiking.close}
+            onCancel={hiking.cancel}
             onDismissHazard={hiking.dismissHazard}
           />
         )}
@@ -1925,7 +1929,13 @@ export default function App() {
               <Text style={styles.meta}>
                 {(pkg.trail.distanceMeters / 1609).toFixed(1)} mi · version {pkg.trailVersion} · saved on this device
               </Text>
-              {!hiking.hike && (
+              {hiking.hike && !hiking.hike.summary && hiking.hike.trailId !== pkg.trailId && (
+                <Text style={styles.meta}>
+                  You have a hike in progress on {tidyTrailName(packages[hiking.hike.trailId]?.trail.name ?? 'another trail')}. Starting
+                  here ends it.
+                </Text>
+              )}
+              {(!hiking.hike || !!hiking.hike.summary || hiking.hike.trailId !== pkg.trailId) && (
                 <View style={styles.row}>
                   <Button title="🥾 Start hike" onPress={() => hiking.startGps(pkg)} />
                   <Button title="🧪 Simulate hike" kind="demo" onPress={() => hiking.startSimulated(pkg)} />

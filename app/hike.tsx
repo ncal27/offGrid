@@ -157,6 +157,8 @@ export function useHike(describeHazard: (id: string) => string) {
     toggleBack,
     end,
     close,
+    /** Stop now and throw the hike away (no summary), e.g. to plan a different one. */
+    cancel: close,
     count,
     dismissHazard: () => setHike((h) => h && { ...h, hazardAhead: null }),
     track: () => tracker.current?.line ?? [],
@@ -171,14 +173,17 @@ const emptyProgress = (): HikeProgress => ({
 
 // ---- panels ------------------------------------------------------------------------
 
-export function HikePanel({ pkg, h, onToggleBack, onEnd, onClose, onDismissHazard }: {
+export function HikePanel({ pkg, h, onToggleBack, onEnd, onClose, onCancel, onDismissHazard }: {
   pkg: TripPackage;
   h: HikeState;
   onToggleBack: () => void;
   onEnd: () => void;
   onClose: () => void;
+  /** Throw the hike away with no summary. Asks for a second tap first. */
+  onCancel: () => void;
   onDismissHazard: () => void;
 }) {
+  const [confirmCancel, setConfirmCancel] = useState(false);
   if (h.summary) {
     return (
       <View style={[s.card, s.summary]} accessibilityLabel="Hike summary">
@@ -231,7 +236,13 @@ export function HikePanel({ pkg, h, onToggleBack, onEnd, onClose, onDismissHazar
       <View style={s.row}>
         <Btn title={h.showBack ? 'Hide way back' : '↩︎ Back to start'} kind="secondary" onPress={onToggleBack} />
         <Btn title={arrived ? 'Finish hike' : 'End hike'} onPress={onEnd} />
+        <Btn
+          title={confirmCancel ? 'Tap again to cancel' : 'Cancel hike'}
+          kind="secondary"
+          onPress={() => (confirmCancel ? onCancel() : setConfirmCancel(true))}
+        />
       </View>
+      {confirmCancel && <Text style={s.note}>Cancelling stops tracking and discards this hike (no summary). Your downloaded trail stays.</Text>}
     </View>
   );
 }

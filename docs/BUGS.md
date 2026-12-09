@@ -49,6 +49,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-041 | `backend/test/integration/seasonalPhotos.test.ts` ("checks what a photo shows, not just its name…"), shown to fail before the fix |
 | BUG-042 | `mobile/test/integration/appStatusBar.test.ts` ("uses a dark status bar everywhere…"), shown to fail before the fix |
 | BUG-043 | `mobile/test/integration/whereAmI.test.ts` ("is not confident about a weak match"), shown to fail before the fix |
+| BUG-044 | Manual check (no automated test: the hike screen lives in `app/`, which has no test runner): Playwright run of start → cancel, cancel from the planning banner, and start a second trail while one runs, 2026-12-09 |
 
 ## Review log
 
@@ -64,6 +65,24 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-044 — a started hike couldn't be cancelled, and blocked starting any other trail
+
+- **Severity:** Medium (found while preparing the demo).
+- **Where:** `app/App.tsx` (trail page, planning banner), `app/hike.tsx` (HikePanel).
+- **What happened:** once a hike (real or simulated) started, the only way out
+  was "End hike", which shows a summary; the planning screen's "Hike in
+  progress" banner only offered "Return to hike". Worse, the Start buttons
+  were hidden on *every* trail while a hike existed, so after "Plan a
+  different hike" the new trail couldn't be started at all.
+- **Fix:** "Cancel hike" on the hike panel (second tap confirms; no summary,
+  the download stays) and on the planning banner; another trail's page shows
+  its Start buttons with "Starting here ends it."
+- **Guarded by:** manual check only. The logic is UI wiring in `app/`, which
+  has no test runner (the hike maths in `HikeTracker` is tested in mobile
+  core). Re-check by hand: Simulate hike → Cancel hike twice; Simulate →
+  Plan a different hike → Cancel hike on the banner; Simulate on one trail,
+  open another, Start.
 
 ### BUG-043 — "Where am I?" confidently wrong (a cabin photo called "94%, high")
 
