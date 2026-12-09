@@ -2,6 +2,7 @@ import { LandmarkPhoto, Trail, Waypoint } from '@offgrid/shared';
 // Built by `npm run data:featured` (backend/scripts/buildFeaturedTrails.ts) from
 // OpenStreetMap, Open-Meteo elevation and Wikimedia Commons. Easy to hard:
 import walden from './walden-pond.json';
+import hemlock from './hemlock-gorge.json';
 import noanet from './noanet-peak.json';
 import blueHills from './blue-hills-great-blue-hill.json';
 import fells from './middlesex-fells-skyline.json';
@@ -13,6 +14,7 @@ import { NOT_A_LANDSCAPE } from '../../services/trailPhotoService';
 /** Hand-picked list photos: a clear view of each hike. */
 const COVER: Record<string, string> = {
   'walden-pond': 'commons-37206380', // the pond in November
+  'hemlock-gorge': 'commons-2799624', // Echo Bridge
   'noanet-peak': 'commons-59643929', // Upper Mill Pond
   'blue-hills-great-blue-hill': 'commons-163603268', // fall foliage from the summit
   'middlesex-fells-skyline': 'commons-71340209', // the stone tower on the Skyline Trail
@@ -67,7 +69,7 @@ function withCurated(trail: Trail, photos: LandmarkPhoto[]): { trail: Trail; pho
   return { trail: { ...trail, waypoints }, photos: merged };
 }
 
-export const FEATURED: { trail: Trail; photos: LandmarkPhoto[] }[] = [walden, noanet, blueHills, fells, wachusett].map((f) => {
+export const FEATURED: { trail: Trail; photos: LandmarkPhoto[] }[] = [walden, hemlock, noanet, blueHills, fells, wachusett].map((f) => {
   const { trail, photos: all } = withCurated(f.trail as Trail, f.photos as LandmarkPhoto[]);
   const photos = clean(all);
   return { trail: { ...trail, coverPhotoUrl: coverOf(trail.id, photos) }, photos };

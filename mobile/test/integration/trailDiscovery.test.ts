@@ -241,3 +241,19 @@ describe('Use case: trail names read cleanly in results', () => {
     expect(text).not.toContain('rctgl');
   });
 });
+
+describe('Use case: "hiking places near Babson College" shows the built-in trails first', () => {
+  const t = (name: string, away: number, extra: Partial<NearbyTrail> = {}) =>
+    ({ name, lengthMeters: 3000, distanceFromCenterMeters: away, difficulty: 'easy', difficultyScore: 0.5, estimatedMinutes: 60, center: { lat: 42.3, lng: -71.26 }, ...extra }) as NearbyTrail;
+  const list = [t('Sudbury Aqueduct Path', 600), t('Esker Trail', 1100), t('Hemlock Gorge & Echo Bridge', 3900, { trailId: 'hemlock-gorge' }), t('Long Ridge', 9000, { lengthMeters: 9000 })];
+
+  it('nearest-first puts OffGrid\'s built-in trails at the top and says so', () => {
+    const sorted = sortTrails(list, 'closest');
+    expect(sorted.map((x) => x.name)).toEqual(['Hemlock Gorge & Echo Bridge', 'Sudbury Aqueduct Path', 'Esker Trail', 'Long Ridge']);
+    expect(describeResults(sorted, 'Babson College, MA', 5, 'closest')).toMatch(/built-in trails first, then closest first\. 1, Hemlock Gorge & Echo Bridge/);
+  });
+
+  it('an explicit sort ("longest") keeps strict order', () => {
+    expect(sortTrails(list, 'longest')[0].name).toBe('Long Ridge');
+  });
+});

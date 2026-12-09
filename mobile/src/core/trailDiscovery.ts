@@ -210,7 +210,10 @@ export function sortTrails(list: NearbyTrail[], sort: SortKey): NearbyTrail[] {
     hardest: (a, b) => b.difficultyScore - a.difficultyScore || b.lengthMeters - a.lengthMeters,
     quickest: (a, b) => a.estimatedMinutes - b.estimatedMinutes,
   };
-  return [...list].sort(by[sort]);
+  const sorted = [...list].sort(by[sort]);
+  // Nearest-first (the default) lists OffGrid's built-in trails first: they open instantly,
+  // with checked photos. An explicit "longest"/"hardest"/… keeps strict order.
+  return sort === 'closest' ? [...sorted.filter((t) => t.trailId), ...sorted.filter((t) => !t.trailId)] : sorted;
 }
 
 const ORDINALS: Record<string, number> = {
@@ -293,7 +296,7 @@ export function describeResults(list: NearbyTrail[], near: string, radiusMiles: 
     )
     .join('; ');
   return (
-    `Here ${list.length === 1 ? 'is' : 'are'} ${list.length} ${list.every((t) => t.kind === 'park') ? (list.length === 1 ? 'park' : 'parks') : list.length === 1 ? 'trail' : 'trails'} ${vague ? `in and around ${near}` : `within ${radiusMiles} miles of ${near}`}${vague && sort === 'closest' ? '' : `, ${SORT_WORDS[sort]}`}. ${top}. ` +
+    `Here ${list.length === 1 ? 'is' : 'are'} ${list.length} ${list.every((t) => t.kind === 'park') ? (list.length === 1 ? 'park' : 'parks') : list.length === 1 ? 'trail' : 'trails'} ${vague ? `in and around ${near}` : `within ${radiusMiles} miles of ${near}`}${vague && sort === 'closest' ? '' : `, ${sort === 'closest' && list[0]?.trailId ? `OffGrid's built-in trails first, then ${SORT_WORDS[sort]}` : SORT_WORDS[sort]}`}. ${top}. ` +
     `Say "longest", "shortest", "easiest", "hardest" or "quickest" to sort, or say a name or number to plan one.`
   );
 }

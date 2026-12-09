@@ -10,7 +10,7 @@ import { _setGeocoderForTests, _setOverpassFetcherForTests } from '../../src/ser
  * downloads it, with no dependence on OpenStreetMap's live servers. These
  * checks also guard the generated data if it's rebuilt (`npm run data:featured`).
  */
-const FEATURED = ['walden-pond', 'noanet-peak', 'blue-hills-great-blue-hill', 'middlesex-fells-skyline', 'wachusett-summit'];
+const FEATURED = ['walden-pond', 'hemlock-gorge', 'noanet-peak', 'blue-hills-great-blue-hill', 'middlesex-fells-skyline', 'wachusett-summit'];
 const WELLESLEY = { lat: 42.2968, lng: -71.2924 };
 
 describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
@@ -74,7 +74,7 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
       _setOverpassFetcherForTests(null);
     });
 
-    it('includes the featured trails in range (all five within 40 miles), ready to open, on the same difficulty scale', async () => {
+    it('includes the featured trails in range (all six within 40 miles), ready to open, on the same difficulty scale', async () => {
       const res = await request(app).post('/trails/nearby').send({ near: 'Wellesley, MA', radiusMiles: 40 });
       expect(res.status).toBe(200);
       const featured = res.body.results.filter((t: { trailId?: string }) => t.trailId);
@@ -91,7 +91,8 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
     it('only includes the ones in range for a small radius', async () => {
       const res = await request(app).post('/trails/nearby').send({ near: 'Wellesley, MA', radiusMiles: 5 });
       const ids = res.body.results.map((t: { trailId?: string }) => t.trailId).filter(Boolean);
-      expect(ids).toEqual(['noanet-peak']); // Dover, next door
+      // Dover and Newton Upper Falls, next door: Hemlock Gorge shows up for "hiking places near Babson College".
+      expect([...ids].sort()).toEqual(['hemlock-gorge', 'noanet-peak']);
     });
   });
 
