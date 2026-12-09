@@ -94,6 +94,15 @@ signal. Other hikers get asked 'Still there?' when they pass, Waze-style, so
 a report gains or loses confidence and old ones fade."*
 Under Hazards, tap **Demo: simulate another hiker** to show the confidence go up.
 
+**Near Babson (live search, the season switch).** Say **"I want to hike
+Hemlock Gorge near Babson College this Saturday"** → Hemlock Gorge
+Reservation (Echo Bridge), winter photos. Then **Plan a different hike** →
+**"I want to hike Hemlock Gorge near Babson College in April"** → the same
+trail with spring photos. Plan it once on the hosted app an hour before (the
+free map servers can take a minute or more the first time; after that it's
+instant). Say "Babson College", not just "Babson" (that's a place in
+Gloucester). Hemlock Gorge has spring and winter photos only.
+
 ### 6. "Where am I?" with no GPS (45 s)
 
 Walden's download has reference photos for 7 places, including **Thoreau's

@@ -1,4 +1,4 @@
-import { afterSearchNotFound, cleanName, IDLE, MAX_FOLLOW_UPS, parsePlace, pickBestTranscript, PlannerAction, PlannerState, respond } from '../../src/core';
+import { afterSearchNotFound, cleanName, IDLE, MAX_FOLLOW_UPS, parseDiscovery, parsePlace, pickBestTranscript, PlannerAction, PlannerState, respond } from '../../src/core';
 
 /**
  * Use case: the hiker asks OffGrid to plan a trip, but the place is unclear or
@@ -174,5 +174,29 @@ describe('Use case: speech-to-text alternatives and spoken numbers', () => {
     expect(pickBestTranscript(["let's find something in waste and mass", "let's find something in western mass"], TRAILS)).toBe("let's find something in western mass");
     expect(pickBestTranscript(['plan blew hills for saturday', 'plan Blue Hills for Saturday'], TRAILS)).toBe('plan Blue Hills for Saturday');
     expect(pickBestTranscript(['hello there'], TRAILS)).toBe('hello there');
+  });
+});
+
+describe('Use case: "I want to hike Hemlock Gorge near Babson College this Saturday" (Ironhide: BUG-045)', () => {
+  it('plans that trail, searched near that place, not "trails near Hemlock, NY" (Ironhide: BUG-045)', () => {
+    const a = respond(IDLE, 'I want to hike Hemlock Gorge near Babson College this Saturday', TRAILS, NOW);
+    expect(a).toMatchObject({ type: 'search', name: 'Hemlock Gorge' });
+    expect((a as { near?: string }).near).toMatch(/Babson College/);
+  });
+  it('an unknown "near" place is not swapped for a town named elsewhere in the sentence (Ironhide: BUG-045)', () => {
+    expect(parseDiscovery('I want to hike Hemlock Gorge near Babson College')?.near ?? '').toMatch(/^Babson College/);
+  });
+  it('"…near Babson College in April": the month is the when, not part of the place (Ironhide: BUG-045)', () => {
+    const a = respond(IDLE, 'I want to hike Hemlock Gorge near Babson College in April', TRAILS, NOW) as { type: string; name?: string; near?: string; when?: { season?: string } };
+    expect(a).toMatchObject({ type: 'search', name: 'Hemlock Gorge' });
+    expect(a.near).toMatch(/^Babson College/);
+    expect(a.near).not.toMatch(/April/i);
+    expect(a.when?.season).toBe('spring');
+  });
+  it('still treats plain requests near a place as a search for trails there', () => {
+    expect(respond(IDLE, 'Hiking places near Babson College', TRAILS, NOW)).toMatchObject({ type: 'discover' });
+    expect(respond(IDLE, 'Something easy near Wellesley', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'Wellesley, MA' });
+    expect(respond(IDLE, 'A medium hike under 5 miles near Worcester', TRAILS, NOW)).toMatchObject({ type: 'discover', near: 'Worcester, MA' });
+    expect(respond(IDLE, 'Find me a hike near Boston', TRAILS, NOW)).toMatchObject({ type: 'discover' });
   });
 });

@@ -129,6 +129,9 @@ export function pickBestTranscript(alternatives: string[], trails: KnownTrail[],
   return best;
 }
 
+/** Words that ask for suggestions rather than name a trail ("Something easy", "A hike"). */
+const GENERIC_ASK = /^(?:(?:a|an|the|some|something|anything|any|somewhere|find|me|show|hike|hikes|hiking|trail|trails|walk|places?|good|nice|easy|medium|moderate|hard|short|long|quick|i|want|to|go|for)\b\s*)+$/i;
+
 /** "Rocky Ledges" (capitalised as said, or ends like a trail name), not "got any ideas". */
 function looksLikeTrailName(name: string, said: string): boolean {
   void said;
@@ -250,6 +253,12 @@ export function respond(state: PlannerState, text: string, trails: KnownTrail[],
     // "hike Rocky Ledges in Wellesley": a trail name plus a known town is that trail, searched near that town.
     if (disc?.implicit && disc.near && req.searchName && !resolvePlace(req.searchName) && looksLikeTrailName(req.searchName, text)) {
       return { type: 'search', name: req.searchName, near: disc.near, when: whenOf(req), asked: 0 };
+    }
+    // "hike Hemlock Gorge near Babson College": a named trail plus "near" a place is that trail,
+    // searched near that place, not a list of everything near it (BUG-045).
+    const named = req.searchName?.split(/\s+(?:near|close to|nearby|around)\s+/i)[0].trim();
+    if (disc && !disc.implicit && disc.near && named && /\b(near|close to|nearby)\b/i.test(text) && !resolvePlace(named) && looksLikeTrailName(named, text) && !GENERIC_ASK.test(named)) {
+      return { type: 'search', name: named, near: disc.near, when: whenOf(req), asked: 0 };
     }
     if (disc) {
       const when = whenOf(req);

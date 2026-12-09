@@ -67,7 +67,7 @@ export function describeFilter(f: TrailFilter | undefined, count: number): strin
 const DISCOVERY = /\b(looking for|look for|find|search|suggest|recommend|show me|any|anything|something|somewhere|anywhere|what are|what about|how about|where can i|options?|ideas?|good)\b/i;
 const OUTDOORS = /\b(hik\w*|trails?|walks?|spots?|places?|parks?|nature)\b/i;
 const NEAR = /\b(?:near|around|close to|nearby|by|in|outside(?: of)?|(?:mi|miles?|km|kilometers?) of)\s+([A-Za-z][A-Za-z .,'-]{1,60})/i;
-const PLACE_END = /\b(within|for|this|next|on|tomorrow|today|that|which|with|please|sorted|by distance|ranked|instead|then|too|maybe|under|over|less|more|shorter|longer|at least|at most|no more|up to|and|or)\b|\d|[.?!]/i;
+const PLACE_END = /\b(in (?:january|february|march|april|may|june|july|august|september|october|november|december|spring|summer|fall|autumn|winter|the (?:spring|summer|fall|autumn|winter))|within|for|this|next|on|tomorrow|today|that|which|with|please|sorted|by distance|ranked|instead|then|too|maybe|under|over|less|more|shorter|longer|at least|at most|no more|up to|and|or)\b|\d|[.?!]/i;
 
 export function parseSort(text: string): SortKey | null {
   const t = text.toLowerCase();
@@ -167,7 +167,9 @@ export function parseDiscovery(text: string): DiscoveryRequest | null {
   const placeText = nearHit && !/^me\b/i.test(nearHit[1]) ? nearHit[1].split(PLACE_END)[0] : '';
   let known = placeText ? resolvePlace(placeText) ?? (nearHit ? knownPlaceAtStart(nearHit[1]) : null) : null;
   // Casual speech: a known town or area anywhere in the sentence, with no keyword at all.
-  const spotted = known ? null : findPlaceIn(t);
+  // Only when no place was named after "near": "Hemlock Gorge near Babson College" must
+  // not become "near Hemlock, NY" just because Babson College isn't a known town (BUG-045).
+  const spotted = known || (placeText && explicitNear) ? null : findPlaceIn(t);
   if (spotted && !isPeakGoal(spotted)) known = spotted.place;
   const wanted = parseFilter(t.replace(/\bwithin\s+\d+(?:\.\d+)?\s*\w+/gi, ''));
   // About hiking (a hiking word), or "find something / anything …" or a filter in a known place (BUG-036).

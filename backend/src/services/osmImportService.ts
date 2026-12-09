@@ -26,6 +26,8 @@ export const IMPORT_BBOX = { south: 42.15, west: -71.55, north: 42.45, east: -71
 export type BBox = typeof IMPORT_BBOX;
 /** Largest area a town search may cover (degrees per side), so "Massachusetts" can't trigger a state-wide query. */
 export const MAX_SEARCH_SPAN = 0.6;
+/** Smallest half-size of a "near" search area, in degrees (~5 miles north-south). */
+export const MIN_HALF_SPAN = 0.075;
 export const GEOCODER_URL = process.env.OFFGRID_GEOCODER_URL ?? 'https://nominatim.openstreetmap.org/search';
 /**
  * OpenStreetMap's free Overpass servers are often busy (HTTP 429/504) or slow,
@@ -226,7 +228,9 @@ export function areaFromGeocode(result: unknown): BBox | null {
   const margin = 0.03; // ~3 km: trails often sit just over a town line
   const clamp = (lo: number, hi: number) => {
     const mid = (lo + hi) / 2;
-    const half = Math.min((hi - lo) / 2 + margin, MAX_SEARCH_SPAN / 2);
+    // At least ~5 miles around a small place (a campus, a landmark): its outline + 3 km
+    // stopped short of a park 3.4 km from Babson College (BUG-046).
+    const half = Math.min(Math.max((hi - lo) / 2 + margin, MIN_HALF_SPAN), MAX_SEARCH_SPAN / 2);
     return [mid - half, mid + half];
   };
   const [s, n] = clamp(south, north);

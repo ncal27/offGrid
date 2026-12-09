@@ -50,6 +50,8 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-042 | `mobile/test/integration/appStatusBar.test.ts` ("uses a dark status bar everywhere…"), shown to fail before the fix |
 | BUG-043 | `mobile/test/integration/whereAmI.test.ts` ("is not confident about a weak match"), shown to fail before the fix |
 | BUG-044 | Manual check (no automated test: the hike screen lives in `app/`, which has no test runner): Playwright run of start → cancel, cancel from the planning banner, and start a second trail while one runs, 2026-12-09 |
+| BUG-045 | `mobile/test/integration/tripPlannerDialog.test.ts` ("Hemlock Gorge near Babson College" cases), shown to fail before the fix |
+| BUG-046 | `backend/test/integration/trailImport.test.ts` ("search near a small place like a college campus"), shown to fail before the fix |
 
 ## Review log
 
@@ -65,6 +67,31 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-046 — "near Babson College" searched too small an area to find Hemlock Gorge
+
+- **Severity:** High for the demo (found while preparing it).
+- **Where:** `areaFromGeocode` in `backend/src/services/osmImportService.ts`.
+- **What happened:** a "near" search covered the place's outline plus ~3 km.
+  A town is big enough; a college campus (about 1 km across) left Hemlock
+  Gorge, 3.4 km from Babson, outside the area, so the import said "not found"
+  (while "near Wellesley" found it).
+- **Fix:** at least ~5 miles around any place (`MIN_HALF_SPAN`), still capped.
+- **Guarded by:** `trailImport.test.ts` (BUG-046 case).
+
+### BUG-045 — "Hemlock Gorge near Babson College" searched trails near Hemlock, NY
+
+- **Severity:** High for the demo (found while preparing it).
+- **Where:** `parseDiscovery` (`trailDiscovery.ts`) and `respond` (`tripPlannerDialog.ts`).
+- **What happened:** Babson College isn't in OffGrid's list of known places, so
+  the parser looked for a known town anywhere in the sentence and found
+  "Hemlock" (Hemlock, NY), then listed trails there. Even with the place
+  right, "trail name near place" was treated as "list everything near place".
+  "…in April" was also read as part of the place ("Babson College In April").
+- **Fix:** a place named after "near" is never swapped for a town found
+  elsewhere; a trail name + "near" + place plans that trail near that place;
+  "in <month/season>" ends a place name.
+- **Guarded by:** `tripPlannerDialog.test.ts` (BUG-045 cases).
 
 ### BUG-044 — a started hike couldn't be cancelled, and blocked starting any other trail
 

@@ -4,6 +4,7 @@ import { _resetForTests as resetTrails, MAX_IMPORTED_TRAILS } from '../../src/se
 import { _resetForTests as resetHazards } from '../../src/services/hazardService';
 import {
   _setGeocoderForTests,
+  areaFromGeocode,
   _setOverpassFetcherForTests,
   buildOverpassQuery,
   MAX_SEARCH_SPAN,
@@ -215,5 +216,30 @@ describe('Use case: add a trail the class shouts out, live from OpenStreetMap', 
       _setGeocoderForTests(async () => [{ boundingbox: ['999', '1000', 'x', '5'] }]);
       expect((await request(app).post('/trails/import').send({ query: 'Rocky Ledges', near: 'Canton, OH' })).body.error).toBe('place_not_found');
     });
+  });
+});
+
+/**
+ * Use case: "I want to hike Hemlock Gorge near Babson College". A campus (or a
+ * single landmark) has a tiny outline, so "outline + 3 km" stopped short of a
+ * park 3.4 km away and the import said "not found"; "near Wellesley" (a whole
+ * town) found it. Small places now get at least ~5 miles around them.
+ */
+describe('Use case: search near a small place like a college campus (Ironhide: BUG-046)', () => {
+  // Babson College's outline from the geocoder (about 1 km across).
+  const babson = [{ boundingbox: ['42.2930', '42.3010', '-71.2700', '-71.2600'], lat: '42.297', lon: '-71.265' }];
+  const echoBridge = { lat: 42.3139, lng: -71.2238 }; // Hemlock Gorge, ~3.4 km east
+
+  it('covers trails a few miles from the campus (Ironhide: BUG-046)', () => {
+    const a = areaFromGeocode(babson)!;
+    expect(echoBridge.lat).toBeGreaterThan(a.south);
+    expect(echoBridge.lat).toBeLessThan(a.north);
+    expect(echoBridge.lng).toBeGreaterThan(a.west);
+    expect(echoBridge.lng).toBeLessThan(a.east);
+  });
+
+  it('still caps a huge place to the maximum search size', () => {
+    const big = areaFromGeocode([{ boundingbox: ['40', '45', '-75', '-70'] }])!;
+    expect(big.north - big.south).toBeLessThanOrEqual(MAX_SEARCH_SPAN + 1e-9);
   });
 });
