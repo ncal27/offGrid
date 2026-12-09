@@ -103,3 +103,44 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
     expect(hikingMinutes(3218.7, 304.8)).toBe(90); // + 1,000 ft = + 30 min
   });
 });
+
+/**
+ * Use case: the "Where am I?" demo at Walden Pond. The download must carry
+ * reference photos for the places people actually photograph: the cabin
+ * replica by the Visitor Center (had no place and no photo, so a cabin photo
+ * could only be matched to something wrong), the Visitor Center itself, the
+ * cabin site, and the shoreline path.
+ */
+describe('Use case: Walden Pond is ready for the "Where am I?" demo', () => {
+  const app = createApp({ writeRateLimit: false });
+  const pkg = async () => (await request(app).post('/trails/walden-pond/package').send({})).body;
+  const photosOf = (p: { landmarkPhotos: { waypointId: string; id: string }[] }, id: string) => p.landmarkPhotos.filter((x) => x.waypointId === id);
+
+  it('has the cabin replica, the Visitor Center, the cabin site and the pond path, each with photos', async () => {
+    const p = await pkg();
+    const names = p.trail.waypoints.map((w: { name: string }) => w.name);
+    expect(names).toEqual(expect.arrayContaining(["Thoreau's cabin replica", 'Walden Pond Visitor Center (trailhead)', 'Thoreau Cabin site', 'Pond Path (shoreline trail)']));
+    expect(photosOf(p, 'walden-pond-thoreau-cabin-replica').length).toBeGreaterThanOrEqual(2);
+    expect(photosOf(p, 'walden-pond-walden-pond-visitor-center').map((x) => x.id)).toEqual(expect.arrayContaining(['commons-134547320', 'commons-134547319']));
+    expect(photosOf(p, 'walden-pond-thoreau-cabin-site').length).toBeGreaterThanOrEqual(10);
+    expect(photosOf(p, 'walden-pond-pond-path').length).toBeGreaterThanOrEqual(2);
+    // The replica is where OpenStreetMap has it, by the Visitor Center.
+    const replica = p.trail.waypoints.find((w: { id: string }) => w.id === 'walden-pond-thoreau-cabin-replica');
+    const vc = p.trail.waypoints.find((w: { id: string }) => w.id === 'walden-pond-walden-pond-visitor-center');
+    expect(haversineDistanceMeters(replica.location, vc.location)).toBeLessThan(150);
+  });
+
+  it('drops photos that are not of the place and files the quote sign under the cabin site', async () => {
+    const p = await pkg();
+    const ids = p.landmarkPhotos.map((x: { id: string }) => x.id);
+    for (const gone of ['commons-57559746', 'commons-57559725', 'commons-16048740', 'commons-74497220']) expect(ids).not.toContain(gone);
+    expect(p.landmarkPhotos.find((x: { id: string }) => x.id === 'commons-82750455').waypointId).toBe('walden-pond-thoreau-cabin-site');
+    // Every photo belongs to a place on the trail, and is credited.
+    const places = new Set(p.trail.waypoints.map((w: { id: string }) => w.id));
+    for (const ph of p.landmarkPhotos) {
+      expect(places.has(ph.waypointId)).toBe(true);
+      expect(ph.attribution.license).toBeTruthy();
+      expect(ph.thumbnailUrl).toMatch(/^https:\/\/thumb\.wikimedia\.org\/.+\/330px-/);
+    }
+  });
+});

@@ -193,6 +193,18 @@ export const HIGH_CONFIDENCE = 0.6;
 export const MEDIUM_CONFIDENCE = 0.4;
 export const confidenceLevel = (c: number): ConfidenceLevel =>
   c >= HIGH_CONFIDENCE ? 'high' : c >= MEDIUM_CONFIDENCE ? 'medium' : 'low';
+/**
+ * What the hiker sees: a tier, never a percentage. The numbers behind it are
+ * a relative score from a simple fingerprint, so "1%" or "94%" would claim a
+ * precision it doesn't have.
+ */
+export const CONFIDENCE_LABEL: Record<ConfidenceLevel, string> = {
+  high: 'Confident',
+  medium: 'Mildly confident',
+  low: 'Not sure yet',
+};
+/** Other places worth mentioning ("could also be…"): at least this share of belief. */
+export const ALSO_POSSIBLE = 0.15;
 
 /**
  * Ranks places for one or more query photos. Each place scores its best

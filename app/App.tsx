@@ -32,7 +32,7 @@ import type {
   Waypoint,
 } from '../packages/shared/src/types';
 // Shared, platform-agnostic offline photo matching (resolved via metro.config.js).
-import { confidenceLevel, decodeJpeg, fingerprint, isLearned, learnPlace, LEARNED_PREFIX, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
+import { ALSO_POSSIBLE, CONFIDENCE_LABEL, confidenceLevel, decodeJpeg, fingerprint, isLearned, learnPlace, LEARNED_PREFIX, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
 import { afterSearchNotFound, IDLE, pickBestTranscript, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
 import { formatMinutes, miles, SortKey, tidyTrailName } from '../mobile/src/core/trailDiscovery';
 import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor, withTimeout } from '../mobile/src/core/appSupport';
@@ -839,7 +839,6 @@ function PhotoViewer({
 // Runs entirely on the device (no internet): see mobile/src/core/imageFingerprint.ts.
 
 type SeriesPhoto = { id: string; base64: string; preview: string; embedding: number[] };
-const pct = (c: number) => `${Math.round(c * 100)}%`;
 
 function WhereAmI({
   pkg,
@@ -928,12 +927,12 @@ function WhereAmI({
       {top && place && (
         <View style={styles.guess}>
           <Text style={styles.guessTitle}>
-            {level === 'low' ? 'Not sure yet' : `Probably ${place.name}`}
+            {level === 'low' ? CONFIDENCE_LABEL.low : `${level === 'high' ? 'Probably' : 'Maybe'} ${place.name}`}
           </Text>
           <Text style={styles.meta}>
             {level === 'low'
-              ? `Best guess ${place.name} at ${pct(top.confidence)}. Take another photo of something distinctive (a sign, the tower, a view).`
-              : `${pct(top.confidence)} confidence (${level}) from ${series.length} photo${series.length === 1 ? '' : 's'}.`}
+              ? `Best guess: ${place.name}. Take another photo of something distinctive (a sign, a building, a view), or teach it below.`
+              : `${CONFIDENCE_LABEL[level]}, from ${series.length} photo${series.length === 1 ? '' : 's'}.`}
           </Text>
           <View style={styles.row}>
             {series.map((s) => (
@@ -946,11 +945,14 @@ function WhereAmI({
               </View>
             )}
           </View>
-          {guesses.slice(1, 3).map((g) => (
-            <Text key={g.placeId} style={styles.meta}>
-              {pkg.trail.waypoints.find((w) => w.id === g.placeId)?.name}: {pct(g.confidence)}
-            </Text>
-          ))}
+          {(() => {
+            const also = guesses.slice(1, 3).filter((g) => g.confidence >= ALSO_POSSIBLE);
+            return also.length ? (
+              <Text style={styles.meta}>
+                Could also be: {also.map((g) => pkg.trail.waypoints.find((w) => w.id === g.placeId)?.name).join(', ')}
+              </Text>
+            ) : null;
+          })()}
           <View style={styles.row}>
             <Button title="Show on map" kind="secondary" onPress={() => onShowPlace(place.id)} />
             {level === 'high' && (
@@ -1491,7 +1493,7 @@ export default function App() {
       send({
         kind: 'photo',
         trailId: pkg.trailId,
-        label: `photo of ${place?.name ?? 'the trail'} (${Math.round(confidence * 100)}% match)`,
+        label: `photo of ${place?.name ?? 'the trail'} (${CONFIDENCE_LABEL[confidenceLevel(confidence)].toLowerCase()} match)`,
         preview: ph.preview,
         body: {
           id: makeId('photo'),

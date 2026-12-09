@@ -1,4 +1,4 @@
-import { LandmarkPhoto, Trail } from '@offgrid/shared';
+import { LandmarkPhoto, Trail, Waypoint } from '@offgrid/shared';
 // Built by `npm run data:featured` (backend/scripts/buildFeaturedTrails.ts) from
 // OpenStreetMap, Open-Meteo elevation and Wikimedia Commons. Easy to hard:
 import walden from './walden-pond.json';
@@ -6,6 +6,7 @@ import noanet from './noanet-peak.json';
 import blueHills from './blue-hills-great-blue-hill.json';
 import fells from './middlesex-fells-skyline.json';
 import wachusett from './wachusett-summit.json';
+import waldenCurated from './walden-pond.curated.json';
 
 import { NOT_A_LANDSCAPE } from '../../services/trailPhotoService';
 
@@ -38,8 +39,36 @@ function coverOf(trailId: string, photos: LandmarkPhoto[]): string | undefined {
   return (photos.find((p) => p.id === COVER[trailId]) ?? photos.find((p) => p.season === 'fall') ?? photos[0])?.thumbnailUrl;
 }
 
+/**
+ * Hand-curated additions, kept out of the generated JSON so a rebuild doesn't
+ * lose them: extra places (e.g. Walden's cabin replica), photos picked by hand
+ * for "Where am I?", photos moved to the place they really show, and photos
+ * removed (train-window shots, solar panels).
+ */
+interface Curated {
+  waypoints: Waypoint[];
+  photos: LandmarkPhoto[];
+  moves: Record<string, string>;
+  remove: string[];
+}
+const CURATED: Record<string, Curated> = { 'walden-pond': waldenCurated as unknown as Curated };
+
+function withCurated(trail: Trail, photos: LandmarkPhoto[]): { trail: Trail; photos: LandmarkPhoto[] } {
+  const c = CURATED[trail.id];
+  if (!c) return { trail, photos };
+  const gone = new Set(c.remove);
+  const known = new Set(photos.map((p) => p.id));
+  const merged = [...photos, ...c.photos.filter((p) => !known.has(p.id))]
+    .filter((p) => !gone.has(p.id))
+    .map((p) => (c.moves[p.id] ? { ...p, waypointId: c.moves[p.id] } : p));
+  const waypoints = [...trail.waypoints, ...c.waypoints.filter((w) => !trail.waypoints.some((t) => t.id === w.id))].sort(
+    (a, b) => a.distanceFromStartMeters - b.distanceFromStartMeters,
+  );
+  return { trail: { ...trail, waypoints }, photos: merged };
+}
+
 export const FEATURED: { trail: Trail; photos: LandmarkPhoto[] }[] = [walden, noanet, blueHills, fells, wachusett].map((f) => {
-  const photos = clean(f.photos as LandmarkPhoto[]);
-  const trail = f.trail as Trail;
+  const { trail, photos: all } = withCurated(f.trail as Trail, f.photos as LandmarkPhoto[]);
+  const photos = clean(all);
   return { trail: { ...trail, coverPhotoUrl: coverOf(trail.id, photos) }, photos };
 });

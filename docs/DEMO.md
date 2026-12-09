@@ -96,20 +96,28 @@ Under Hazards, tap **Demo: simulate another hiker** to show the confidence go up
 
 ### 6. "Where am I?" with no GPS (45 s)
 
-**Where am I? → Choose a photo** → the photo you saved.
+Walden's download has reference photos for 7 places, including **Thoreau's
+cabin replica** and the **Visitor Center** (next to each other), the **cabin
+site** (posts, cairn, quote sign) and the **Pond Path**.
+
+**Where am I? → Choose a photo** → a photo of the cabin replica.
 *"In a canyon or deep woods GPS can be weak. Take a picture and OffGrid
 compares it with the reference photos it downloaded, all on the phone, and
-tells you which place you're most likely at."* Tap **Yes, I'm at …** if it's right.
+tells you where you most likely are."* It answers in plain words:
+**Confident**, **Mildly confident** or **Not sure yet**, never a made-up
+percentage.
 
-**Teach it (30 s, the "it learns" moment).** Choose a photo of somewhere it
-has no picture of, e.g. Thoreau's cabin. It says **Not sure yet** (it won't
-fake confidence). Tap **🧠 Know where you are? Teach it → Thoreau Cabin
-site** (if it guessed with confidence, the button says **Wrong place? Teach
-it**). Choose a second photo of the cabin:
-now it says **Probably Thoreau Cabin site**, next to "your earlier photo".
-*"When it's wrong, you correct it once and it learns that spot, right on the
+**Teach it (30 s, the "it learns" moment).** Choose a photo of a random spot
+on the trail. It says **Not sure yet** (it won't fake confidence). Tap
+**🧠 Know where you are? Teach it → Pond Path** (if it guessed, the button
+says **Wrong place? Teach it**). Choose a second photo of the same spot: now
+it says **Probably Pond Path**, next to "your earlier photo".
+*"When it's not sure, you tell it once and it learns that spot, right on the
 phone with no internet. Share the photo and the next hiker gets it too."*
 Have two different photos of the same spot ready (not the same file twice).
+Honest expectation: a photo very like a reference photo (same landmark, similar
+angle) is recognised; a new angle of a place often comes back "Not sure yet",
+which is exactly when Teach it helps. Rehearse with your actual photos.
 
 ### 7. Safety (30 s)
 

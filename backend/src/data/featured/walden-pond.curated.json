@@ -1,0 +1,360 @@
+{
+ "_about": "Hand-curated additions to walden-pond.json for the 'Where am I?' demo (2026-12-09): the cabin replica and a Pond Path place from OpenStreetMap, and Wikimedia Commons photos of the replica, the Visitor Center, the cabin site and the shoreline path. Kept separate so `npm run data:featured` doesn't overwrite them; merged in index.ts.",
+ "waypoints": [
+  {
+   "id": "walden-pond-thoreau-cabin-replica",
+   "trailId": "walden-pond",
+   "name": "Thoreau's cabin replica",
+   "kind": "landmark",
+   "description": "Full-size replica of Thoreau's one-room cabin, with his statue, by the Visitor Center.",
+   "location": {
+    "lat": 42.44085,
+    "lng": -71.33485
+   },
+   "distanceFromStartMeters": 71
+  },
+  {
+   "id": "walden-pond-pond-path",
+   "trailId": "walden-pond",
+   "name": "Pond Path (shoreline trail)",
+   "kind": "viewpoint",
+   "description": "The path around the pond, between the trees and the water.",
+   "location": {
+    "lat": 42.44059,
+    "lng": -71.33757
+   },
+   "distanceFromStartMeters": 450
+  }
+ ],
+ "photos": [
+  {
+   "id": "commons-155584316",
+   "waypointId": "walden-pond-thoreau-cabin-replica",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2021-10-30T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Replica_of_Thoreau_House_at_Walden_Pond%2C_Concord_MA.jpg/1280px-Replica_of_Thoreau_House_at_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Replica_of_Thoreau_House_at_Walden_Pond%2C_Concord_MA.jpg/330px-Replica_of_Thoreau_House_at_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Replica of Thoreau House at Walden Pond, Concord MA",
+   "attribution": {
+    "author": "John Phelan",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Replica_of_Thoreau_House_at_Walden_Pond,_Concord_MA.jpg"
+   },
+   "season": "fall"
+  },
+  {
+   "id": "commons-16428603",
+   "waypointId": "walden-pond-thoreau-cabin-replica",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2020-01-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Replica_of_Thoreau%27s_cabin_near_Walden_Pond_and_his_statue.jpg/1280px-Replica_of_Thoreau%27s_cabin_near_Walden_Pond_and_his_statue.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Replica_of_Thoreau%27s_cabin_near_Walden_Pond_and_his_statue.jpg/330px-Replica_of_Thoreau%27s_cabin_near_Walden_Pond_and_his_statue.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Replica of Thoreau's cabin near Walden Pond and his statue",
+   "attribution": {
+    "author": "RhythmicQuietude at en.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Replica_of_Thoreau%27s_cabin_near_Walden_Pond_and_his_statue.jpg"
+   }
+  },
+  {
+   "id": "commons-134547320",
+   "waypointId": "walden-pond-walden-pond-visitor-center",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2023-07-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Walden_Pond_Visitor_Center.jpg/1280px-Walden_Pond_Visitor_Center.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Walden_Pond_Visitor_Center.jpg/330px-Walden_Pond_Visitor_Center.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Walden Pond Visitor Center",
+   "attribution": {
+    "author": "Erik Granlund",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Walden_Pond_Visitor_Center.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-134547319",
+   "waypointId": "walden-pond-walden-pond-visitor-center",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2023-07-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Walden_Pond_Visitor_Center_signage.jpg/1280px-Walden_Pond_Visitor_Center_signage.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Walden_Pond_Visitor_Center_signage.jpg/330px-Walden_Pond_Visitor_Center_signage.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Walden Pond Visitor Center signage",
+   "attribution": {
+    "author": "Erik Granlund",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Walden_Pond_Visitor_Center_signage.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-122949391",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2022-08-31T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Henry_David_Thoreau%27s_Cabin_Site_at_Walden_Pond.jpg/1280px-Henry_David_Thoreau%27s_Cabin_Site_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Henry_David_Thoreau%27s_Cabin_Site_at_Walden_Pond.jpg/330px-Henry_David_Thoreau%27s_Cabin_Site_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Henry David Thoreau's Cabin Site at Walden Pond",
+   "attribution": {
+    "author": "Hunter Bloor",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Henry_David_Thoreau%27s_Cabin_Site_at_Walden_Pond.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-12384758",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2010-06-20T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Thoreau%27s_memorial_in_Walden.jpg/1280px-Thoreau%27s_memorial_in_Walden.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Thoreau%27s_memorial_in_Walden.jpg/330px-Thoreau%27s_memorial_in_Walden.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Thoreau's memorial in Walden",
+   "attribution": {
+    "author": "Namlhots",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thoreau%27s_memorial_in_Walden.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-124757353",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2022-10-30T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Site_of_Thoreau%27s_cabin%2C_October_2022.jpg/1280px-Site_of_Thoreau%27s_cabin%2C_October_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Site_of_Thoreau%27s_cabin%2C_October_2022.jpg/330px-Site_of_Thoreau%27s_cabin%2C_October_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Site of Thoreau's cabin, October 2022",
+   "attribution": {
+    "author": "PoetishBookwormus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Site_of_Thoreau%27s_cabin,_October_2022.jpg"
+   },
+   "season": "fall"
+  },
+  {
+   "id": "commons-146768271",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2010-03-25T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Site_of_Thoreaus_Cabin%2C_Walden_Pond%2C_Concord_MA.jpg/1280px-Site_of_Thoreaus_Cabin%2C_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Site_of_Thoreaus_Cabin%2C_Walden_Pond%2C_Concord_MA.jpg/330px-Site_of_Thoreaus_Cabin%2C_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Site of Thoreaus Cabin, Walden Pond, Concord MA",
+   "attribution": {
+    "author": "John Phelan",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Site_of_Thoreaus_Cabin,_Walden_Pond,_Concord_MA.jpg"
+   },
+   "season": "spring"
+  },
+  {
+   "id": "commons-16428447",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2020-01-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Site_of_Thoreau%27s_cabin.JPG/1280px-Site_of_Thoreau%27s_cabin.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Site_of_Thoreau%27s_cabin.JPG/330px-Site_of_Thoreau%27s_cabin.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Site of Thoreau's cabin",
+   "attribution": {
+    "author": "RhythmicQuietude at en.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Site_of_Thoreau%27s_cabin.JPG"
+   }
+  },
+  {
+   "id": "commons-22420975",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2010-08-30T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Cabinsite_02.JPG/1280px-Cabinsite_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Cabinsite_02.JPG/330px-Cabinsite_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Cabinsite 02",
+   "attribution": {
+    "author": "RhythmicQuietude (talk)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cabinsite_02.JPG"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-2344335",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2020-01-01T12:00:00.000Z",
+   "uri": "https://upload.wikimedia.org/wikipedia/commons/1/18/Cabinsite.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Cabinsite.jpg/330px-Cabinsite.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Cabinsite",
+   "attribution": {
+    "author": "Terryballard",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cabinsite.jpg"
+   }
+  },
+  {
+   "id": "commons-51840133",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2020-01-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/A_Lesson_in_Nature.jpg/1280px-A_Lesson_in_Nature.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/A_Lesson_in_Nature.jpg/330px-A_Lesson_in_Nature.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "A Lesson in Nature",
+   "attribution": {
+    "author": "Jesse Lee Tucker",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Lesson_in_Nature.jpg"
+   }
+  },
+  {
+   "id": "commons-72431283",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2017-08-11T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Pilgrimage_to_Henry_David_Thoreau%27s_Cabin_at_Walden_Pond.jpg/1280px-Pilgrimage_to_Henry_David_Thoreau%27s_Cabin_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Pilgrimage_to_Henry_David_Thoreau%27s_Cabin_at_Walden_Pond.jpg/330px-Pilgrimage_to_Henry_David_Thoreau%27s_Cabin_at_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Pilgrimage to Henry David Thoreau's Cabin at Walden Pond",
+   "attribution": {
+    "author": "Hnromney",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pilgrimage_to_Henry_David_Thoreau%27s_Cabin_at_Walden_Pond.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-13223172",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2010-08-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Walden_Pond_%2863%29.jpg/1280px-Walden_Pond_%2863%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Walden_Pond_%2863%29.jpg/330px-Walden_Pond_%2863%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Walden Pond (63)",
+   "attribution": {
+    "author": "Alexx88",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Walden_Pond_(63).jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-124757352",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2022-10-30T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Thoreau_quote_sign_next_to_original_cabin_cairn%2C_2022.jpg/1280px-Thoreau_quote_sign_next_to_original_cabin_cairn%2C_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Thoreau_quote_sign_next_to_original_cabin_cairn%2C_2022.jpg/330px-Thoreau_quote_sign_next_to_original_cabin_cairn%2C_2022.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Thoreau quote sign next to original cabin cairn, 2022",
+   "attribution": {
+    "author": "PoetishBookwormus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thoreau_quote_sign_next_to_original_cabin_cairn,_2022.jpg"
+   },
+   "season": "fall"
+  },
+  {
+   "id": "commons-16428907",
+   "waypointId": "walden-pond-thoreau-cabin-site",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2010-09-30T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Thoreaus_quote_near_his_cabin_site%2C_Walden_Pond.jpg/1280px-Thoreaus_quote_near_his_cabin_site%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Thoreaus_quote_near_his_cabin_site%2C_Walden_Pond.jpg/330px-Thoreaus_quote_near_his_cabin_site%2C_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Thoreaus quote near his cabin site, Walden Pond",
+   "attribution": {
+    "author": "Alex from Ithaca, NY",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thoreaus_quote_near_his_cabin_site,_Walden_Pond.jpg"
+   },
+   "season": "fall"
+  },
+  {
+   "id": "commons-134547316",
+   "waypointId": "walden-pond-pond-path",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2023-07-01T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Trail_by_Walden_Pond.jpg/1280px-Trail_by_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Trail_by_Walden_Pond.jpg/330px-Trail_by_Walden_Pond.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Trail by Walden Pond",
+   "attribution": {
+    "author": "Erik Granlund",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Trail_by_Walden_Pond.jpg"
+   },
+   "season": "summer"
+  },
+  {
+   "id": "commons-41880046",
+   "waypointId": "walden-pond-pond-path",
+   "trailId": "walden-pond",
+   "source": "official",
+   "status": "official",
+   "capturedAt": "2012-07-27T12:00:00.000Z",
+   "uri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Trail%2C_Walden_Pond%2C_Concord_MA.jpg/1280px-Trail%2C_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Trail%2C_Walden_Pond%2C_Concord_MA.jpg/330px-Trail%2C_Walden_Pond%2C_Concord_MA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "title": "Trail, Walden Pond, Concord MA",
+   "attribution": {
+    "author": "John Phelan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Trail,_Walden_Pond,_Concord_MA.jpg"
+   },
+   "season": "summer"
+  }
+ ],
+ "moves": {
+  "commons-82750455": "walden-pond-thoreau-cabin-site"
+ },
+ "remove": [
+  "commons-57559746",
+  "commons-57559725",
+  "commons-16048740",
+  "commons-74497220"
+ ]
+}
