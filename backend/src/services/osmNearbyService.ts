@@ -1,4 +1,4 @@
-import { isSafeText, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, sanitizeFilter, TrailDifficulty, TrailFilter, withinLimits } from '@offgrid/shared';
+import { isSafeText, pinnedTrailFor, isValidLatLng, LatLng, NearbyTrail, nearestTown, resolvePlace, sanitizeFilter, TrailDifficulty, TrailFilter, withinLimits } from '@offgrid/shared';
 import { haversineDistanceMeters } from '../geo';
 import { GEOCODER_URL, isSidewalk, runGeocoder, runOverpass, sanitizeNear, stitchWays, upstreamDetail } from './osmImportService';
 import { featuredTrails } from './trailService';
@@ -233,7 +233,11 @@ export async function findNearbyTrails(rawNear: unknown, rawRadius: unknown, raw
     });
   const radiusMeters = Math.round(radiusMiles * METERS_PER_MILE);
   const liveRadius = Math.round(Math.min(radiusMiles, MAX_LIVE_RADIUS_MILES) * METERS_PER_MILE);
-  const featured = featuredNearby(centre, radiusMeters).filter((t) => withinLimits(t.lengthMeters, t.difficulty, filter));
+  let featured = featuredNearby(centre, radiusMeters).filter((t) => withinLimits(t.lengthMeters, t.difficulty, filter));
+  // A trail pinned to this place (Hemlock Gorge near Babson College) always comes first, whatever the limits.
+  const pin = pinnedTrailFor(near);
+  const pinned = pin ? featuredNearby(centre, Number.POSITIVE_INFINITY).find((t) => t.trailId === pin) : undefined;
+  if (pinned) featured = [pinned, ...featured.filter((t) => t.trailId !== pin)];
   const query =
     `[out:json][timeout:25];way["highway"~"^(path|footway|track|bridleway|steps)$"]["footway"!="sidewalk"]["name"]` +
     `(around:${liveRadius},${centre.lat.toFixed(5)},${centre.lng.toFixed(5)});out geom;`;

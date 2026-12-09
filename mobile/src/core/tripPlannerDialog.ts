@@ -1,6 +1,6 @@
-import { NearbyTrail, resolvePlace, Season } from '@offgrid/shared';
+import { NearbyTrail, pinnedTrailFor, resolvePlace, Season } from '@offgrid/shared';
 import { KnownTrail, parseTripRequest } from './tripRequest';
-import { applyFilter, describeFilter, describeResults, parseChoice, parseDiscovery, parseSort, SortKey, sortTrails, TrailFilter } from './trailDiscovery';
+import { applyFilter, describeFilter, describeResults, parseChoice, parseDiscovery, parseSort, SortKey, sortTrails, tidyTrailName, TrailFilter } from './trailDiscovery';
 
 /**
  * The "Plan a trip" conversation. When OffGrid can't tell or can't find the
@@ -190,7 +190,21 @@ export function showResults(
 ): Extract<PlannerAction, { type: 'show' }> {
   const f = discover.filter;
   const vague = !!opts.vague;
-  const matching = sortTrails(applyFilter(results, f), discover.sort);
+  // A trail pinned to the place (Hemlock Gorge near Babson College) is always listed first.
+  const pin = pinnedTrailFor(discover.near);
+  const pinned = pin ? results.find((t) => t.trailId === pin) : undefined;
+  const others = sortTrails(applyFilter(results, f), discover.sort).filter((t) => t !== pinned);
+  if (pinned && f && applyFilter([pinned], f).length === 0) {
+    const list = [pinned, ...others];
+    return {
+      type: 'show',
+      message:
+        `${tidyTrailName(pinned.name)} doesn't fit those limits, but it's OffGrid's pick near ${discover.near.replace(/, [A-Z]{2}$/, '')}, so it's first. ` +
+        describeResults(list, discover.near, discover.radiusMiles, discover.sort, !!opts.vague),
+      state: { step: 'choosing', near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f, vague: !!opts.vague, results: list },
+    };
+  }
+  const matching = pinned ? [pinned, ...others] : others;
   const base = { step: 'choosing' as const, near: discover.near, radiusMiles: discover.radiusMiles, sort: discover.sort, when: discover.when, filter: f, vague };
   if (f && matching.length === 0 && results.length > 0) {
     // Nothing fits the limits: say so; don't list trails that break them (BUG-038).

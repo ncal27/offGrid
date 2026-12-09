@@ -196,3 +196,16 @@ export function nearestTown(lat: number, lng: number): KnownPlace | null {
 }
 
 export const KNOWN_PLACE_COUNTS = { towns: towns.size, areas: new Set(areas.values()).size };
+
+/**
+ * A built-in trail that always comes back, first, for a search near a place,
+ * whatever the limits or sort: "hiking near Babson College" always offers
+ * Hemlock Gorge (~2.5 miles away), the class demo's trail.
+ */
+const PINNED_TRAILS: Record<string, string> = { 'Babson College, MA': 'hemlock-gorge' };
+
+/** The trail pinned to the place in `near` (a label or anything resolvePlace knows), or null. */
+export function pinnedTrailFor(near: string): string | null {
+  const label = resolvePlace(near)?.label ?? near;
+  return PINNED_TRAILS[label] ?? null;
+}

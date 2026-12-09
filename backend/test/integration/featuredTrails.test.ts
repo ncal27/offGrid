@@ -116,6 +116,18 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
     }
   }, 30_000);
 
+  // (Ironhide: BUG-048) Any Babson College search offers Hemlock Gorge, even with limits it doesn't meet.
+  it.each([{ difficulty: 'hard' }, { maxMiles: 1 }, {}])('always returns Hemlock Gorge first near Babson College (filter %j)', async (filter) => {
+    _setOverpassFetcherForTests(async () => ({ elements: [] }));
+    try {
+      const res = await request(app).post('/trails/nearby').send({ near: 'Babson College', radiusMiles: 5, filter });
+      expect(res.status).toBe(200);
+      expect(res.body.results[0].trailId).toBe('hemlock-gorge');
+    } finally {
+      _setOverpassFetcherForTests(null);
+    }
+  });
+
   it('rates difficulty with the published formula, and estimates time from distance and climb', () => {
     expect(difficultyFromElevation(3540, 30).difficulty).toBe('easy'); // 2.2 mi, ~100 ft
     expect(difficultyFromElevation(5150, 190).difficulty).toBe('moderate'); // 3.2 mi, ~620 ft

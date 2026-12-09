@@ -53,6 +53,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-045 | `mobile/test/integration/tripPlannerDialog.test.ts` ("Hemlock Gorge near Babson College" cases), shown to fail before the fix |
 | BUG-046 | `backend/test/integration/trailImport.test.ts` ("search near a small place like a college campus"), shown to fail before the fix |
 | BUG-047 | `backend/test/integration/featuredTrails.test.ts` ("finds Hemlock Gorge near Babson College even with the place lookup and trail search down"), shown to fail before the fix (502) |
+| BUG-048 | `mobile/test/integration/babsonDemo.test.ts` (16 Babson prompts + limits case) and `backend/test/integration/featuredTrails.test.ts` ("always returns Hemlock Gorge first near Babson College"), shown to fail before the fix |
 
 ## Review log
 
@@ -68,6 +69,13 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-048 — some "near Babson College" prompts didn't offer Hemlock Gorge first
+
+- **Found:** 2026-12-09, demo day. The demo needs any Babson prompt to offer Hemlock Gorge.
+- **Cause:** limits dropped it ("hard hike", "under 2 miles": Hemlock is an easy 3-mile loop), sorts other than nearest-first moved it down, and Noanet Peak can rank above it as the other built-in trail.
+- **Fix:** `pinnedTrailFor()` in `packages/shared/src/places/index.ts` pins `hemlock-gorge` to Babson College. `/trails/nearby` always returns it first for that place, and the planner's `showResults` lists it first. When it breaks the asked-for limits, the reply says so ("doesn't fit those limits, but it's OffGrid's pick near Babson College") and the rest are still filtered.
+- **Guarded by:** `babsonDemo.test.ts`, `featuredTrails.test.ts` (BUG-048 cases).
 
 ### BUG-047 — "hiking near Babson College" errored when the place lookup was rate-limited
 
