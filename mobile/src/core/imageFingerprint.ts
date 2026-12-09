@@ -202,12 +202,19 @@ export const confidenceLevel = (c: number): ConfidenceLevel =>
  * become confidence. `unknownBaseline` is a "none of these" option: without
  * it a featureless photo (fog, a thumb over the lens) would still be called
  * confidently for whichever place it was least unlike. Calibrated for the
- * fingerprint above: real re-shots score ~0.8-0.95, unrelated scenes < 0.35.
+ * fingerprint above on Walden's real reference photos: photos of different
+ * places score up to ~0.66 (median 0.44), real re-shots 0.8+. So the baseline
+ * sits just above what unrelated photos reach: a best match below it means
+ * "not sure", however far ahead of the other places it is (BUG-043: a cabin
+ * photo at 0.59 was called "94%, high" for the wrong place).
  */
+/** Best-match similarity needed before a guess can be more than "not sure" (see rankPlaces). */
+export const UNKNOWN_BASELINE = 0.7;
+
 export function rankPlaces(
   queries: number[][],
   refs: ReferenceEmbedding[],
-  { sharpness = 40, unknownBaseline = 0.5 }: { sharpness?: number; unknownBaseline?: number } = {},
+  { sharpness = 40, unknownBaseline = UNKNOWN_BASELINE }: { sharpness?: number; unknownBaseline?: number } = {},
 ): PlaceGuess[] {
   const places = [...new Set(refs.map((r) => r.placeId))];
   if (queries.length === 0 || places.length === 0) return [];

@@ -139,3 +139,33 @@ describe('Use case: teach "Where am I?" the right place', () => {
     expect(learnPlace(refs, 'pond', [{ photoId: 'bad', embedding: [NaN, 1] }, { photoId: 'empty', embedding: [] }])).toEqual(refs);
   });
 });
+
+/**
+ * Use case: a photo of somewhere with no reference photo (Thoreau's cabin at
+ * Walden) must not come back as a confident wrong answer. Measured on Walden's
+ * real reference photos: photos of DIFFERENT places score up to 0.66 with this
+ * fingerprint, while real re-shots score 0.8+. The cabin scored 0.59 against
+ * the Visitor Center, well ahead of the rest, and was called "94%, high".
+ */
+describe('Use case: "Where am I?" is not confident about a weak match (Ironhide: BUG-043)', () => {
+  // Unit vectors with a chosen cosine to the query, standing in for fingerprints.
+  const at = (sim: number) => [sim, Math.sqrt(1 - sim * sim), 0, 0];
+  const query = [1, 0, 0, 0];
+  const weakRefs: ReferenceEmbedding[] = [
+    { placeId: 'visitor-center', photoId: 'beach', embedding: at(0.59) },
+    { placeId: 'deep-cove', photoId: 'train-window', embedding: at(0.5) },
+    { placeId: 'long-cove', photoId: 'pond', embedding: at(0.42) },
+  ];
+
+  it('says "not sure" when even the best match is only as close as unrelated photos get (Ironhide: BUG-043)', () => {
+    const [best] = rankPlaces([query], weakRefs);
+    expect(best.placeId).toBe('visitor-center'); // still the best guess to show…
+    expect(confidenceLevel(best.confidence)).toBe('low'); // …but not a confident one
+  });
+
+  it('stays confident about a real re-shot (Ironhide: BUG-043)', () => {
+    const [best] = rankPlaces([query], [...weakRefs, { placeId: 'cabin', photoId: 'learned-1', embedding: at(0.85) }]);
+    expect(best.placeId).toBe('cabin');
+    expect(confidenceLevel(best.confidence)).toBe('high');
+  });
+});

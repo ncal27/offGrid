@@ -102,8 +102,10 @@ compares it with the reference photos it downloaded, all on the phone, and
 tells you which place you're most likely at."* Tap **Yes, I'm at …** if it's right.
 
 **Teach it (30 s, the "it learns" moment).** Choose a photo of somewhere it
-has no picture of, e.g. Thoreau's cabin. It guesses wrong. Tap **🧠 Wrong
-place? Teach it → Thoreau Cabin site**. Choose a second photo of the cabin:
+has no picture of, e.g. Thoreau's cabin. It says **Not sure yet** (it won't
+fake confidence). Tap **🧠 Know where you are? Teach it → Thoreau Cabin
+site** (if it guessed with confidence, the button says **Wrong place? Teach
+it**). Choose a second photo of the cabin:
 now it says **Probably Thoreau Cabin site**, next to "your earlier photo".
 *"When it's wrong, you correct it once and it learns that spot, right on the
 phone with no internet. Share the photo and the next hiker gets it too."*

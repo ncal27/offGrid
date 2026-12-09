@@ -48,6 +48,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-040 | `mobile/test/integration/appSupport.test.ts` ("a stalled photo never stops save for offline", "a slow search ends with a clear message"), shown to fail before the fix |
 | BUG-041 | `backend/test/integration/seasonalPhotos.test.ts` ("checks what a photo shows, not just its name…"), shown to fail before the fix |
 | BUG-042 | `mobile/test/integration/appStatusBar.test.ts` ("uses a dark status bar everywhere…"), shown to fail before the fix |
+| BUG-043 | `mobile/test/integration/whereAmI.test.ts` ("is not confident about a weak match"), shown to fail before the fix |
 
 ## Review log
 
@@ -63,6 +64,22 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-043 — "Where am I?" confidently wrong (a cabin photo called "94%, high")
+
+- **Severity:** High for trust (found while preparing the photo demo at Walden).
+- **Where:** `rankPlaces` in `mobile/src/core/imageFingerprint.ts`.
+- **What happened:** confidence only measured how far the best place was ahead
+  of the others; a match counted as soon as it beat 0.5 similarity. Measured on
+  Walden's real reference photos, photos of *different* places score up to
+  0.66 with this fingerprint, so an unrelated photo (Thoreau's cabin, which has
+  no reference photo) scored 0.59 against the Visitor Center beach and was
+  shown as "94% confidence (high)".
+- **Fix:** the "can't tell" baseline is 0.7, just above what unrelated photos
+  reach. Weak matches now say "Not sure yet" (and offer "Teach it"). Checked
+  against Walden: 13/13 cropped, brightened re-shots of the reference photos
+  are still right and high.
+- **Guarded by:** `whereAmI.test.ts` (BUG-043 cases).
 
 ### BUG-042 — unreadable phone status bar on the landing page
 
