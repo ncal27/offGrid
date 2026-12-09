@@ -52,6 +52,7 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 | BUG-044 | Manual check (no automated test: the hike screen lives in `app/`, which has no test runner): Playwright run of start → cancel, cancel from the planning banner, and start a second trail while one runs, 2026-12-09 |
 | BUG-045 | `mobile/test/integration/tripPlannerDialog.test.ts` ("Hemlock Gorge near Babson College" cases), shown to fail before the fix |
 | BUG-046 | `backend/test/integration/trailImport.test.ts` ("search near a small place like a college campus"), shown to fail before the fix |
+| BUG-047 | `backend/test/integration/featuredTrails.test.ts` ("finds Hemlock Gorge near Babson College even with the place lookup and trail search down"), shown to fail before the fix (502) |
 
 ## Review log
 
@@ -67,6 +68,13 @@ a bug? Add its test, tag it `(Ironhide: BUG-NNN)`, and add a row below.
 _None currently._
 
 ## Fixed
+
+### BUG-047 — "hiking near Babson College" errored when the place lookup was rate-limited
+
+- **Found:** 2026-12-09, demo day. The prompt gave an error instead of results.
+- **Cause:** Babson College wasn't a known place, so every search first asked Nominatim where it is. Nominatim was rate-limiting (HTTP 429/629), and `/trails/nearby` returns 502 when the lookup fails, before it ever reaches the built-in trails.
+- **Fix:** Babson College (aliases "Babson", "Babson Park") is now a known area in `packages/shared/src/places/northeast.json` (and in `scripts/buildPlaces.mjs`, so a rebuild keeps it). No lookup is needed, and Hemlock Gorge comes back even if the trail search is down too.
+- **Guarded by:** `featuredTrails.test.ts` (BUG-047 case).
 
 ### BUG-046 — "near Babson College" searched too small an area to find Hemlock Gorge
 

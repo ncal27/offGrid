@@ -51,6 +51,7 @@ const AREAS = [
   { name: 'South Shore', aliases: ['the south shore'], q: 'Hanover, Massachusetts', radius: 15 },
   { name: 'MetroWest', aliases: ['metro west'], q: 'Framingham, Massachusetts', radius: 12 },
   { name: 'Greater Boston', aliases: ['boston area'], q: 'Boston, Massachusetts', radius: 15 },
+  { name: 'Babson College', aliases: ['babson', 'babson park', 'babson college campus'], q: 'Babson College, Wellesley, Massachusetts', radius: 5 },
   { name: 'Blue Hills', aliases: ['blue hills reservation'], q: 'Blue Hills Reservation', radius: 5 },
   { name: 'Middlesex Fells', aliases: ['the fells', 'middlesex fells reservation'], q: 'Middlesex Fells Reservation', radius: 4 },
   { name: 'Mount Wachusett', aliases: ['wachusett', 'wachusett mountain'], q: 'Wachusett Mountain State Reservation', radius: 8 },

@@ -96,6 +96,26 @@ describe('Use case: pick a well-known Massachusetts hike, easy to hard', () => {
     });
   });
 
+  // (Ironhide: BUG-047) "Hiking near Babson College" errored when the place lookup
+  // (Nominatim) was rate-limited: Babson wasn't a known place, so the search needed it.
+  it('finds Hemlock Gorge near Babson College even with the place lookup and trail search down', async () => {
+    _setGeocoderForTests(async () => {
+      throw new Error('HTTP 429');
+    });
+    _setOverpassFetcherForTests(async () => {
+      throw new Error('HTTP 503');
+    });
+    try {
+      const res = await request(app).post('/trails/nearby').send({ near: 'Babson College', radiusMiles: 5 });
+      expect(res.status).toBe(200);
+      expect(res.body.near).toBe('Babson College, MA');
+      expect(res.body.results[0].trailId).toBe('hemlock-gorge');
+    } finally {
+      _setGeocoderForTests(null);
+      _setOverpassFetcherForTests(null);
+    }
+  }, 30_000);
+
   it('rates difficulty with the published formula, and estimates time from distance and climb', () => {
     expect(difficultyFromElevation(3540, 30).difficulty).toBe('easy'); // 2.2 mi, ~100 ft
     expect(difficultyFromElevation(5150, 190).difficulty).toBe('moderate'); // 3.2 mi, ~620 ft
