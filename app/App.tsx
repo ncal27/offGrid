@@ -1042,6 +1042,7 @@ export default function App() {
   };
   const blocked = useBlockedCount();
   const [picked, setPicked] = useState<LatLng | null>(null);
+  const [placingHazard, setPlacingHazard] = useState(false); // "Report a hazard" pressed: waiting for a tap on the trail
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [planText, setPlanText] = useState('');
   const [listening, setListening] = useState(false);
@@ -1942,6 +1943,30 @@ export default function App() {
                   {friendFor !== pkg.trailId && <Button title="📨 Tell a friend" kind="secondary" onPress={() => setFriendFor(pkg.trailId)} />}
                 </View>
               )}
+              <View style={styles.row}>
+                <Button
+                  title="⚠️ Report a hazard"
+                  kind="secondary"
+                  onPress={() => {
+                    // On a hike: right where you are. Otherwise: tap the spot on the trail.
+                    const here = hiking.hike?.trailId === pkg.trailId && !hiking.hike.summary ? hiking.latestFix()?.location ?? null : null;
+                    setError('');
+                    if (here) {
+                      setPicked(here);
+                      setPlacingHazard(false);
+                    } else {
+                      setPicked(null);
+                      setPlacingHazard(true);
+                    }
+                  }}
+                />
+              </View>
+              {placingHazard && !picked && (
+                <View style={styles.placeHint} accessibilityLabel="Place the hazard">
+                  <Text style={styles.placeHintText}>👇 Tap the trail on the map where the hazard is (a downed tree, flooding, ice…).</Text>
+                  <Button title="Cancel" kind="secondary" onPress={() => setPlacingHazard(false)} />
+                </View>
+              )}
               {!readiness || readiness.trailId !== pkg.trailId || readiness.dismissed ? <WeatherCard pkg={pkg} /> : null}
               <RouteMap
                 pkg={pkg}
@@ -1952,6 +1977,7 @@ export default function App() {
                 queued={queuedHere.map((q) => q.location)}
                 onPick={(p) => {
                   setPicked(p);
+                  setPlacingHazard(false);
                   setError('');
                 }}
                 onMiss={() => setError('Tap on (or right next to) a trail to place a hazard.')}
@@ -1964,7 +1990,7 @@ export default function App() {
               />
               <ElevationProfile pkg={pkg} doneMeters={hiking.hike?.trailId === pkg.trailId ? hiking.hike?.progress?.doneMeters ?? null : null} />
               <Text style={styles.meta}>
-                Drag to move, +/− to zoom. Tap a place to see its photos; tap any trail to report a hazard.
+                Drag to move, +/− to zoom. Tap a place to see its photos; tap any trail (or "Report a hazard") to report one.
                 {pkg.trail.branches?.length ? ` Dashed lines are side trails (${pkg.trail.branches.length}).` : ''}
               </Text>
             </View>
@@ -1990,27 +2016,6 @@ export default function App() {
                 <Button title="Cancel" kind="secondary" onPress={() => setPicked(null)} />
               </View>
             )}
-
-            <WhereAmI
-              pkg={pkg}
-              refs={refEmbeddings[pkg.trailId] ?? []}
-              photoSrc={photoSrc}
-              onShowPlace={(id) => setPlaceId(id)}
-              onShare={sharePhotos}
-              onLearn={(photos, placeId) => learnPhotos(pkg.trailId, photos, placeId)}
-              learnedPreviews={learnedPreviews}
-            />
-
-            <PhotoGallery
-              pkg={pkg}
-              placeId={placeId}
-              onPlace={setPlaceId}
-              season={season}
-              onSeason={setSeason}
-              onOpen={setViewerPhoto}
-              photoSrc={photoSrc}
-              pending={queue.filter((q): q is Extract<QueuedUpload, { kind: 'photo' }> => q.kind === 'photo' && q.trailId === pkg.trailId).map((q) => q.preview)}
-            />
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Hazards ({pkg.hazards.length})</Text>
@@ -2039,6 +2044,28 @@ export default function App() {
                 </View>
               ))}
             </View>
+
+            <WhereAmI
+              pkg={pkg}
+              refs={refEmbeddings[pkg.trailId] ?? []}
+              photoSrc={photoSrc}
+              onShowPlace={(id) => setPlaceId(id)}
+              onShare={sharePhotos}
+              onLearn={(photos, placeId) => learnPhotos(pkg.trailId, photos, placeId)}
+              learnedPreviews={learnedPreviews}
+            />
+
+            <PhotoGallery
+              pkg={pkg}
+              placeId={placeId}
+              onPlace={setPlaceId}
+              season={season}
+              onSeason={setSeason}
+              onOpen={setViewerPhoto}
+              photoSrc={photoSrc}
+              pending={queue.filter((q): q is Extract<QueuedUpload, { kind: 'photo' }> => q.kind === 'photo' && q.trailId === pkg.trailId).map((q) => q.preview)}
+            />
+
           </>
         )}
         <Text style={styles.footer}>Map data © OpenStreetMap contributors · Photos: Wikimedia Commons (credited per photo) · demo build</Text>
@@ -2200,6 +2227,8 @@ const styles = StyleSheet.create({
   sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },
   thumbCaption: { fontSize: 11, color: '#5d6f64' },
+  placeHint: { marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: '#fff4d6', borderWidth: 1, borderColor: '#e0b44c', gap: 8 },
+  placeHintText: { color: '#5a4300', fontWeight: '700' },
   taughtNote: { marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: BRAND.mint, color: BRAND.greenDark, fontWeight: "600" },
   viewer: { flex: 1, backgroundColor: 'rgba(10,20,14,0.94)', justifyContent: 'center', padding: 16, gap: 12 },
   viewerImage: { width: '100%', height: '60%' },

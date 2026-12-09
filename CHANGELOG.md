@@ -59,6 +59,7 @@ differs from the last release.
 - "Hiking places near <town>" includes the featured trails (now up to 50 miles; live OpenStreetMap results stay within 15), on the same easy-to-hard scale, so "hardest" / "easiest" rank them together; picking one opens it directly. If OpenStreetMap is down, the featured trails still answer, with a note saying why. (Team, Claude Code, 2026-11-30)
 
 ### Changed
+- Hazard reporting is easy to find: a **⚠️ Report a hazard** button on the trail card (during a hike it uses your current position; otherwise a highlighted "Tap the trail on the map where the hazard is" prompt), and the Hazards list now sits right below the map instead of under the photo gallery. Tapping the trail line still works. (Team, Claude Code, 2026-12-09)
 - Nearby results sorted nearest-first list OffGrid's built-in trails first ("built-in trails first, then closest first"), so "Hiking places near Babson College" starts with Hemlock Gorge and Noanet; an explicit sort ("longest", "easiest"…) keeps strict order. (Team, Claude Code, 2026-12-09)
 - "Where am I?" shows tiers (Confident, Mildly confident, Not sure yet) instead of percentages, which claimed a precision a simple fingerprint doesn't have ("1%" looked broken). Other places are listed as "Could also be" only when they're real contenders. (Team, Claude Code, 2026-12-09)
 - The slogan is now "Go off grid. Never out of reach." everywhere (landing page logo, README, demo script), replacing "Plan online. Hike offline.". (Team, Claude Code, 2026-12-07)

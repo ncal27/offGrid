@@ -87,12 +87,15 @@ way back."*
 
 ### 5. Help the next hiker (60 s)
 
-Tap the trail line on the map → the **Report a hazard here** card → pick
+Tap **⚠️ Report a hazard** (under the trail name). During the simulated hike
+it drops the pin where you are; otherwise it says "Tap the trail on the map
+where the hazard is" (tapping the trail line works any time too). On the
+**Report a hazard here** card, pick
 **How bad?**, then tap what it is (e.g. the downed tree): it's reported.
 *"I'm offline, so it's saved on the phone and sent the moment I'm back in
 signal. Other hikers get asked 'Still there?' when they pass, Waze-style, so
 a report gains or loses confidence and old ones fade."*
-Under Hazards, tap **Demo: simulate another hiker** to show the confidence go up.
+Under **Hazards** (right below the map), tap **Demo: simulate another hiker** to show the confidence go up.
 
 **Near Babson (the season switch).** Say **"Hiking places near Babson
 College"** → the list starts with **Hemlock Gorge & Echo Bridge** (built in)
