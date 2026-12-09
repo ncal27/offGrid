@@ -9,6 +9,9 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 ## How to add an entry
 
 Add a bullet under **[Unreleased]**, in the right group (Added / Changed /
+
+### Added
+- "Where am I?" can be taught: when it guesses wrong (e.g. a photo of Thoreau's cabin called "Deep Cove", because Walden had no cabin photo), tap **🧠 Wrong place? Teach it** and pick the right place; the photo becomes an on-device reference for that place immediately, offline, so the next photo there matches (`learnPlace`, newest 6 per place kept). Confirmed/shared photos are learned too, and taught photos survive re-saving the trail. (Team, Claude Code, 2026-12-09)
 Fixed / Removed / Security), in this shape:
 
 ```

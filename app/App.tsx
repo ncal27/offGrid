@@ -32,7 +32,7 @@ import type {
   Waypoint,
 } from '../packages/shared/src/types';
 // Shared, platform-agnostic offline photo matching (resolved via metro.config.js).
-import { confidenceLevel, decodeJpeg, fingerprint, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
+import { confidenceLevel, decodeJpeg, fingerprint, isLearned, learnPlace, LEARNED_PREFIX, rankPlaces, ReferenceEmbedding } from '../mobile/src/core/imageFingerprint';
 import { afterSearchNotFound, IDLE, pickBestTranscript, PlannerAction, PlannerState, respond, showResults } from '../mobile/src/core/tripPlannerDialog';
 import { formatMinutes, miles, SortKey, tidyTrailName } from '../mobile/src/core/trailDiscovery';
 import { ApiError, describeFailure, Dictation, DownloadReport, fetchImage, installNetworkGuard, readinessFor, withTimeout } from '../mobile/src/core/appSupport';
@@ -847,21 +847,38 @@ function WhereAmI({
   photoSrc,
   onShowPlace,
   onShare,
+  onLearn,
+  learnedPreviews,
 }: {
   pkg: TripPackage;
   refs: ReferenceEmbedding[];
   photoSrc: (p: LandmarkPhoto) => string | null;
   onShowPlace: (placeId: string) => void;
   onShare: (photos: SeriesPhoto[], placeId: string, confidence: number) => void;
+  /** "Teach it": these photos show this place; use them as reference photos on this device from now on. */
+  onLearn: (photos: SeriesPhoto[], placeId: string) => void;
+  learnedPreviews: Record<string, string>;
 }) {
   const [series, setSeries] = useState<SeriesPhoto[]>([]);
   const [problem, setProblem] = useState('');
+  const [teaching, setTeaching] = useState(false);
+  const [taughtNote, setTaughtNote] = useState('');
+  const taughtCount = refs.filter((r) => isLearned(r.photoId)).length;
+  const teach = (placeId: string) => {
+    const name = pkg.trail.waypoints.find((w) => w.id === placeId)?.name ?? 'that place';
+    onLearn(series, placeId);
+    setTaughtNote(
+      `🧠 Learned ${series.length === 1 ? 'your photo' : `${series.length} photos`} of ${name}. Take another photo there: it should now match.`,
+    );
+    setSeries([]);
+    setTeaching(false);
+  };
   const guesses = useMemo(() => rankPlaces(series.map((s) => s.embedding), refs), [series, refs]);
   const top = guesses[0];
   const level = top ? confidenceLevel(top.confidence) : 'low';
   const place = top && pkg.trail.waypoints.find((w) => w.id === top.placeId);
   const lookalike = top && pkg.landmarkPhotos.find((p) => p.id === top.bestPhotoId);
-  const lookalikeSrc = lookalike ? photoSrc(lookalike) : null;
+  const lookalikeSrc = top && isLearned(top.bestPhotoId) ? learnedPreviews[top.bestPhotoId] ?? null : lookalike ? photoSrc(lookalike) : null;
   const placeCount = new Set(refs.map((r) => r.placeId)).size;
 
   const addPhoto = async (from: 'camera' | 'library') => {
@@ -881,6 +898,7 @@ function WhereAmI({
         return setProblem('Please use a JPEG photo (phone cameras take JPEGs by default).');
       }
       const embedding = fingerprint(decodeJpeg(base64));
+      setTaughtNote('');
       setSeries((s) => [...s, { id: makeId('photo'), base64, preview: `data:image/jpeg;base64,${base64}`, embedding }]);
     } catch (e) {
       setProblem(`Couldn't read that photo (${e instanceof Error ? e.message : e}).`);
@@ -892,7 +910,8 @@ function WhereAmI({
       <Text style={styles.cardTitle}>Where am I?</Text>
       <Text style={styles.meta}>
         Take a photo and OffGrid compares it with the {refs.length} reference photos of {placeCount} places saved on this
-        device. Works with no internet.
+        device{taughtCount ? ` (${taughtCount} taught by you)` : ''}. Works with no internet. If it guesses wrong, teach it
+        the right place and it learns from your photo.
       </Text>
       {refs.length === 0 ? (
         <Text style={styles.body}>No reference photos saved for this trail yet. Open it while online to save them.</Text>
@@ -900,10 +919,11 @@ function WhereAmI({
         <View style={styles.row}>
           <Button title="Take a photo" onPress={() => addPhoto('camera')} />
           <Button title="Choose a photo" kind="secondary" onPress={() => addPhoto('library')} />
-          {series.length > 0 && <Button title="Start over" kind="secondary" onPress={() => setSeries([])} />}
+          {series.length > 0 && <Button title="Start over" kind="secondary" onPress={() => { setSeries([]); setTeaching(false); }} />}
         </View>
       )}
       {!!problem && <Text style={styles.error}>{problem}</Text>}
+      {!!taughtNote && series.length === 0 && <Text style={styles.taughtNote}>{taughtNote}</Text>}
 
       {top && place && (
         <View style={styles.guess}>
@@ -922,7 +942,7 @@ function WhereAmI({
             {lookalikeSrc && (
               <View style={{ alignItems: 'center' }}>
                 <Image source={{ uri: lookalikeSrc }} style={[styles.compareThumb, styles.compareRef]} accessibilityLabel="Closest reference photo" />
-                <Text style={styles.thumbCaption}>closest match</Text>
+                <Text style={styles.thumbCaption}>{isLearned(top.bestPhotoId) ? 'your earlier photo' : 'closest match'}</Text>
               </View>
             )}
           </View>
@@ -937,6 +957,7 @@ function WhereAmI({
               <Button
                 title={`Share ${series.length === 1 ? 'photo' : `${series.length} photos`} as a reference`}
                 onPress={() => {
+                  onLearn(series, place.id);
                   onShare(series, place.id, top.confidence);
                   setSeries([]);
                 }}
@@ -946,6 +967,7 @@ function WhereAmI({
               <Button
                 title={`Yes, I'm at ${place.name}: share`}
                 onPress={() => {
+                  onLearn(series, place.id);
                   onShare(series, place.id, top.confidence);
                   setSeries([]);
                 }}
@@ -953,6 +975,21 @@ function WhereAmI({
             )}
           </View>
           {level === 'low' && <Text style={styles.meta}>Low-confidence photos stay on this phone and aren't shared.</Text>}
+          <Button
+            title={teaching ? 'Cancel' : level === 'low' ? '🧠 Know where you are? Teach it' : '🧠 Wrong place? Teach it'}
+            kind="secondary"
+            onPress={() => setTeaching((t) => !t)}
+          />
+          {teaching && (
+            <View>
+              <Text style={styles.meta}>Where did you take {series.length === 1 ? 'this photo' : 'these photos'}? (Saved on this phone only.)</Text>
+              <View style={styles.row}>
+                {pkg.trail.waypoints.map((w) => (
+                  <Button key={w.id} title={w.name} kind={w.id === place.id ? 'selected' : 'secondary'} onPress={() => teach(w.id)} />
+                ))}
+              </View>
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -992,6 +1029,15 @@ export default function App() {
   const [queue, setQueue] = useState<QueuedUpload[]>([]);
   const [photoData, setPhotoData] = useState<Record<string, string>>({}); // photo id -> image saved on device
   const [refEmbeddings, setRefEmbeddings] = useState<Record<string, ReferenceEmbedding[]>>({}); // trail id -> fingerprints
+  const [learnedPreviews, setLearnedPreviews] = useState<Record<string, string>>({}); // taught photo id -> image
+  /** "Teach it": the hiker's photos become reference photos for that place on this device (no internet needed). */
+  const learnPhotos = (trailId: string, photos: { id: string; preview: string; embedding: number[] }[], placeId: string) => {
+    setRefEmbeddings((all) => ({
+      ...all,
+      [trailId]: learnPlace(all[trailId] ?? [], placeId, photos.map((p) => ({ photoId: p.id, embedding: p.embedding }))),
+    }));
+    setLearnedPreviews((m) => ({ ...m, ...Object.fromEntries(photos.map((p) => [LEARNED_PREFIX + p.id, p.preview])) }));
+  };
   const blocked = useBlockedCount();
   const [picked, setPicked] = useState<LatLng | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
@@ -1077,7 +1123,8 @@ export default function App() {
     };
     await Promise.all(Array.from({ length: Math.min(4, photos.length) }, worker));
     setPhotoData((prev) => ({ ...prev, ...saved }));
-    setRefEmbeddings((prev) => ({ ...prev, [p.trailId]: embeddings }));
+    // Keep what the hiker taught (see learnPhotos) when the trail is saved again.
+    setRefEmbeddings((prev) => ({ ...prev, [p.trailId]: [...embeddings, ...(prev[p.trailId] ?? []).filter((r) => isLearned(r.photoId))] }));
     const report: DownloadReport = {
       trailName: p.trail.name,
       places: p.trail.waypoints.length,
@@ -1938,6 +1985,8 @@ export default function App() {
               photoSrc={photoSrc}
               onShowPlace={(id) => setPlaceId(id)}
               onShare={sharePhotos}
+              onLearn={(photos, placeId) => learnPhotos(pkg.trailId, photos, placeId)}
+              learnedPreviews={learnedPreviews}
             />
 
             <PhotoGallery
@@ -2139,6 +2188,7 @@ const styles = StyleSheet.create({
   sosBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   thumb: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: '#dfe7e1' },
   thumbCaption: { fontSize: 11, color: '#5d6f64' },
+  taughtNote: { marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: BRAND.mint, color: BRAND.greenDark, fontWeight: "600" },
   viewer: { flex: 1, backgroundColor: 'rgba(10,20,14,0.94)', justifyContent: 'center', padding: 16, gap: 12 },
   viewerImage: { width: '100%', height: '60%' },
   viewerInfo: { gap: 6 },

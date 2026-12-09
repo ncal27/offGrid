@@ -234,3 +234,35 @@ export function rankPlaces(
     .map((s, i) => ({ ...s, confidence: weights[i] / sum }))
     .sort((a, b) => b.confidence - a.confidence);
 }
+
+/** Reference photos the hiker taught on this device have ids starting with this. */
+export const LEARNED_PREFIX = 'learned-';
+export const isLearned = (photoId: string) => photoId.startsWith(LEARNED_PREFIX);
+/** Most taught photos kept per place; the oldest go first. Downloaded photos are never dropped. */
+export const MAX_LEARNED_PER_PLACE = 6;
+
+/**
+ * "Teach it": the hiker says which place their photos really show, and those
+ * photos become reference photos for that place on this device, straight away
+ * and with no internet. The next photo of the same spot then matches it. This
+ * is learning by example (nearest neighbour), not retraining a model: the
+ * fingerprint stays the same; what it compares against grows. Works for a
+ * place with no reference photos at all.
+ */
+export function learnPlace(
+  refs: ReferenceEmbedding[],
+  placeId: string,
+  photos: { photoId: string; embedding: number[] }[],
+  maxPerPlace = MAX_LEARNED_PER_PLACE,
+): ReferenceEmbedding[] {
+  const usable = photos.filter((p) => p.embedding.length > 0 && p.embedding.every(Number.isFinite));
+  const added = usable.map((p) => ({
+    placeId,
+    photoId: isLearned(p.photoId) ? p.photoId : LEARNED_PREFIX + p.photoId,
+    embedding: p.embedding,
+  }));
+  const all = [...refs, ...added];
+  const learnedHere = all.filter((r) => r.placeId === placeId && isLearned(r.photoId));
+  const drop = new Set(learnedHere.slice(0, Math.max(0, learnedHere.length - maxPerPlace)));
+  return all.filter((r) => !drop.has(r));
+}

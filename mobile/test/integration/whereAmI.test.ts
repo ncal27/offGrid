@@ -1,6 +1,9 @@
 import { encode } from 'jpeg-js';
 import {
   confidenceLevel,
+  isLearned,
+  learnPlace,
+  MAX_LEARNED_PER_PLACE,
   decodeJpeg,
   fingerprint,
   rankPlaces,
@@ -89,5 +92,50 @@ describe('Use case: "Where am I?" from a photo, fully offline', () => {
 
   it('refuses something that is not a JPEG instead of crashing later', () => {
     expect(() => decodeJpeg(Buffer.from('definitely not a jpeg').toString('base64'))).toThrow();
+  });
+});
+
+/**
+ * Use case: the matcher guesses wrong (a cabin among trees looks like "the
+ * woods"), the hiker taps the right place, and from then on photos of that
+ * spot match it, on the phone and offline. Also covers a place that had no
+ * reference photos at all.
+ */
+describe('Use case: teach "Where am I?" the right place', () => {
+  // A wooden cabin among trees, under sky. No reference photo shows it.
+  const cabin: Painter = (x, y, w, h) =>
+    x > w * 0.3 && x < w * 0.7 && y > h * 0.35 && y < h * 0.85
+      ? y < h * 0.5 ? [70, 50, 40] : [130 + noise(x, y), 90, 55]
+      : y < h * 0.3 ? [150, 185, 220] : [45 + noise(x, y), 90, 35];
+
+  it('is wrong about a place it has no photo of, then right after being taught', () => {
+    const before = rankPlaces([fp(cabin)], refs);
+    expect(before.map((g) => g.placeId)).not.toContain('cabin-site');
+
+    const taught = learnPlace(refs, 'cabin-site', [{ photoId: 'p1', embedding: fp(cabin) }]);
+    expect(taught.filter((r) => r.placeId === 'cabin-site')).toHaveLength(1);
+
+    // A second photo of the cabin, taken a bit differently.
+    const [best] = rankPlaces([fp(cropped(brighter(cabin, 15), 0.88))], taught);
+    expect(best.placeId).toBe('cabin-site');
+    expect(isLearned(best.bestPhotoId)).toBe(true);
+    expect(confidenceLevel(best.confidence)).not.toBe('low');
+    // Other scenes still go to their own places.
+    expect(rankPlaces([fp(cropped(tower, 0.9))], taught)[0].placeId).toBe('eliot-tower');
+  });
+
+  it('keeps the newest taught photos per place and never drops downloaded ones', () => {
+    let r = refs;
+    for (let i = 0; i < MAX_LEARNED_PER_PLACE + 3; i++) r = learnPlace(r, 'pond', [{ photoId: `p${i}`, embedding: fp(pond) }]);
+    const pondRefs = r.filter((x) => x.placeId === 'pond');
+    expect(pondRefs.filter((x) => isLearned(x.photoId))).toHaveLength(MAX_LEARNED_PER_PLACE);
+    expect(pondRefs.map((x) => x.photoId)).toContain('ref-pond');
+    expect(pondRefs.map((x) => x.photoId)).not.toContain('learned-p0');
+    expect(pondRefs.map((x) => x.photoId)).toContain(`learned-p${MAX_LEARNED_PER_PLACE + 2}`);
+    expect(r.filter((x) => !x.placeId.startsWith('pond'))).toEqual(refs.filter((x) => x.placeId !== 'pond'));
+  });
+
+  it('ignores a broken fingerprint instead of poisoning the matches', () => {
+    expect(learnPlace(refs, 'pond', [{ photoId: 'bad', embedding: [NaN, 1] }, { photoId: 'empty', embedding: [] }])).toEqual(refs);
   });
 });

@@ -101,6 +101,14 @@ Under Hazards, tap **Demo: simulate another hiker** to show the confidence go up
 compares it with the reference photos it downloaded, all on the phone, and
 tells you which place you're most likely at."* Tap **Yes, I'm at …** if it's right.
 
+**Teach it (30 s, the "it learns" moment).** Choose a photo of somewhere it
+has no picture of, e.g. Thoreau's cabin. It guesses wrong. Tap **🧠 Wrong
+place? Teach it → Thoreau Cabin site**. Choose a second photo of the cabin:
+now it says **Probably Thoreau Cabin site**, next to "your earlier photo".
+*"When it's wrong, you correct it once and it learns that spot, right on the
+phone with no internet. Share the photo and the next hiker gets it too."*
+Have two different photos of the same spot ready (not the same file twice).
+
 ### 7. Safety (30 s)
 
 Tap **🆘 SOS**. *"Your last GPS position, ready to read out to 911 or text,
@@ -198,8 +206,10 @@ over time, so leave its price out.
   via OpenTopoData, Open-Meteo (weather), Wikimedia Commons (photos, credited).
   Free and openly licensed.
 - **Is "Where am I?" AI?** A fast on-device image fingerprint compared with
-  the trail's reference photos, not a cloud service. A trained on-device model
-  is on the roadmap (`docs/architecture.md`).
+  the trail's reference photos, not a cloud service. **Teach it** is learning
+  by example: your corrected photo becomes a new reference for that place, so
+  what it compares against grows; the fingerprint itself isn't retrained. A
+  trained on-device model is on the roadmap (`docs/architecture.md`).
 - **Isn't this AllTrails?** See "How to position it" above: same starting
   point (find a trail), different job (the hours without signal), and free.
 - **Why not just a screenshot of the map?** No progress, no way back, no
